@@ -1,0 +1,130 @@
+<view class="container safe-bottom result-page">
+  <loading wx:if="{{!loaded && !missing}}" visible="{{true}}" text="正在读取推荐快照" />
+
+  <empty-state
+    wx:elif="{{missing}}"
+    title="暂无推荐结果"
+    description="{{missingReason}}"
+    actionText="前往智能路线"
+    bind:action="goSelect"
+  />
+
+  <block wx:else>
+    <view class="page-title">推荐方案</view>
+    <view class="page-desc">只读快照，页面显示不会自动重算；数据变化后请手动“重新规划”。</view>
+
+    <view class="snapshot-card">
+      <view class="snapshot-head">
+        <text class="snapshot-head__title">数据快照</text>
+        <text wx:if="{{degraded}}" class="snapshot-badge">已降级 / 受限</text>
+        <text wx:else class="snapshot-badge snapshot-badge--ok">完整快照</text>
+      </view>
+      <view class="meta-grid">
+        <view class="meta-item">
+          <text class="meta-label">数据来源</text>
+          <text class="meta-value">{{meta.sourceText}}</text>
+        </view>
+        <view class="meta-item">
+          <text class="meta-label">场景</text>
+          <text class="meta-value">{{meta.scenarioText}}</text>
+        </view>
+        <view class="meta-item">
+          <text class="meta-label">快照时间</text>
+          <text class="meta-value">{{meta.computedAtText}}</text>
+        </view>
+        <view class="meta-item">
+          <text class="meta-label">路网版本</text>
+          <text class="meta-value">{{meta.graphVersionText}}</text>
+        </view>
+      </view>
+      <view class="snapshot-request">
+        出发 {{startAreaText}} · 偏好 {{requestSummary.preferenceLabel}} · 预算 {{requestSummary.maxDuration}} 分钟
+      </view>
+    </view>
+
+    <view wx:if="{{dedupeNote}}" class="note-card">
+      <text class="note-card__title">方案简化</text>
+      <text class="note-card__text">{{dedupeNote}}</text>
+    </view>
+
+    <view wx:if="{{notices.length}}" class="note-card note-card--warn">
+      <text class="note-card__title">计算说明</text>
+      <view wx:for="{{notices}}" wx:key="*this" class="note-card__line">· {{item}}</view>
+    </view>
+
+    <view class="card map-card">
+      <view class="card__head">
+        <text class="section-title">路线示意</text>
+        <text class="section-hint">第 {{mapRouteIndex + 1}} / {{routes.length}} 条</text>
+      </view>
+      <view wx:if="{{routes.length > 1}}" class="map-tabs">
+        <view
+          wx:for="{{routes}}"
+          wx:key="routeName"
+          class="map-tab {{mapRouteIndex === index ? 'map-tab--on' : ''}}"
+          data-index="{{index}}"
+          bindtap="onMapRouteTap"
+        >方案 {{index + 1}}</view>
+      </view>
+      <view wx:if="{{mapLoading}}" class="loading-line">正在加载园区示意底图…</view>
+      <canvas
+        type="2d"
+        id="routeCanvas"
+        class="route-canvas"
+        style="width:{{canvasWidth}}px;height:{{canvasHeight}}px;"
+      ></canvas>
+      <view wx:if="{{mapWarning}}" class="map-warning">
+        <text class="map-warning__text">{{mapWarning}}</text>
+        <button class="map-warning__btn" size="mini" bindtap="onRetryMap">重试</button>
+      </view>
+      <view class="map-caption">蓝色实线按后端完整区域序列绘制（含中间区域）；示意图非实测距离。</view>
+    </view>
+
+    <view wx:if="{{replanError}}" class="error-panel">
+      <view class="error-panel__title">{{replanError.title}}</view>
+      <view class="error-panel__message">{{replanError.message}}</view>
+      <view wx:if="{{replanError.detail}}" class="error-panel__detail">{{replanError.detail}}</view>
+      <view wx:if="{{replanError.notes.length}}" class="error-panel__notes">
+        <view wx:for="{{replanError.notes}}" wx:key="*this" class="error-panel__note">· {{item}}</view>
+      </view>
+      <view class="error-panel__keep">旧结果仍保留原数值，未被本次失败改写。</view>
+      <button wx:if="{{replanError.canRetry}}" class="btn btn--ghost error-panel__retry" bindtap="onReplan">重试重新规划</button>
+    </view>
+
+    <view class="route-list">
+      <route-card
+        wx:for="{{routes}}"
+        wx:key="routeName"
+        route="{{item}}"
+        index="{{index}}"
+        simplified="{{item.simplified}}"
+        bind:select="onCardSelect"
+      />
+    </view>
+
+    <view class="card save-card">
+      <view class="card__head">
+        <text class="section-title">保存当前方案</text>
+        <text class="section-hint">方案 {{mapRouteIndex + 1}}</text>
+      </view>
+      <view class="section-desc">保存当前快照的项目顺序、等待分钟、场景、来源、版本与计算时间；同一凭据重复保存不会产生重复记录。</view>
+      <view wx:if="{{saveError}}" class="save-error">{{saveError}}</view>
+      <view wx:if="{{savedRouteId && savedRouteIndex === mapRouteIndex}}" class="save-result">
+        已保存 · 编号 {{savedRouteId}} · {{savedRouteExisted ? '已存在，未重复写入' : '新写入历史记录'}}
+        <text class="save-result__link" bindtap="goHistory">查看历史</text>
+      </view>
+      <button
+        class="btn btn--primary btn--block save-action"
+        loading="{{savingRoute}}"
+        disabled="{{savingRoute}}"
+        bindtap="onSaveCurrentRoute"
+      >{{savingRoute ? '正在保存…' : '保存方案 ' + (mapRouteIndex + 1)}}</button>
+    </view>
+
+    <button class="btn btn--primary btn--block action-btn" loading="{{replanning}}" disabled="{{replanning}}" bindtap="onReplan">
+      {{replanning ? '正在重新规划…' : '重新规划'}}
+    </button>
+    <button class="btn btn--ghost btn--block action-btn" bindtap="onAdjust">调整条件</button>
+    <view class="action-hint">重新规划会调用后端按当前数据重新计算；旧快照只有在你主动触发后才被替换。</view>
+  </block>
+</view>

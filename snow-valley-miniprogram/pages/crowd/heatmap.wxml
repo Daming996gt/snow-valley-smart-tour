@@ -1,0 +1,156 @@
+<view class="container safe-bottom">
+  <view class="hero">
+    <view class="hero__badge">P08 · 客流热力</view>
+    <view class="hero__title">六区客流热力图</view>
+    <view class="hero__desc">热力颜色只使用后端 crowdIndex 与冻结分级；区域热度、底图与点击命中共用同一画布坐标系。</view>
+    <view class="hero__meta">示例园区示意图 · 非真实测绘 · 未知、过期与关闭使用灰色</view>
+  </view>
+
+  <view class="card toolbar">
+    <view class="toolbar__row">
+      <view class="toolbar__heat">
+        <text class="toolbar__label">热力显示</text>
+        <switch checked="{{heatEnabled}}" color="#2563eb" bindchange="onHeatChange" />
+      </view>
+      <text class="toolbar__btn" bindtap="onRefresh">{{refreshing ? '刷新中…' : '刷新'}}</text>
+    </view>
+    <view class="toolbar__meta">
+      <text>场景 {{scenarioId || '--'}}</text>
+      <text> · 来源 {{dataSource || '--'}}</text>
+      <text> · {{dataTimeText}}</text>
+    </view>
+    <view wx:if="{{error}}" class="banner banner--warn">
+      <view>{{error}}</view>
+      <text class="banner__action" bindtap="retry">重试</text>
+    </view>
+    <view wx:elif="{{!heatEnabled}}" class="banner">热力已关闭，仅显示基础地图。</view>
+    <view wx:for="{{notes}}" wx:key="*this" class="banner banner--muted">{{item}}</view>
+    <loading visible="{{loading}}" text="正在加载客流热力" />
+  </view>
+
+  <view id="heatMapAnchor" class="card map-card">
+    <view class="map-card__head">
+      <view>
+        <view class="section-title">区域热力</view>
+        <view class="section-desc">
+          {{mapSource === 'fallback' ? '内置示意底图（地图配置不可用）' : '底图与区域使用同一逻辑坐标系，按容器等比映射'}}
+        </view>
+      </view>
+      <view class="map-card__chips">
+        <text class="chip">v{{mapVersion || 'demo'}}</text>
+        <text wx:if="{{isAssumption}}" class="chip chip--warn">非真实测绘</text>
+      </view>
+    </view>
+    <view class="map-stage">
+      <canvas
+        id="heatCanvas"
+        type="2d"
+        class="park-canvas"
+        style="width: {{canvasWidth}}px; height: {{canvasHeight}}px;"
+        bindtouchstart="onCanvasTouchStart"
+        bindtouchend="onCanvasTap"
+      ></canvas>
+    </view>
+    <view class="map-hint">点击区域查看详情；区域命中按同一画布坐标换算，不随屏幕尺寸漂移。</view>
+  </view>
+
+  <heat-legend wx:if="{{heatEnabled}}" note="{{legendNote}}" />
+
+  <view class="card">
+    <view class="section-title">全园概况</view>
+    <view class="section-desc">人数合计只在后端标记可用时展示；缺失不补 0。</view>
+    <view class="summary">
+      <view class="summary__item">
+        <text class="summary__label">区域人数合计</text>
+        <text class="summary__value">{{totalText}}</text>
+      </view>
+      <view class="summary__item">
+        <text class="summary__label">已知区域</text>
+        <text class="summary__value">{{knownCount}} 个</text>
+      </view>
+      <view class="summary__item">
+        <text class="summary__label">未知 / 关闭</text>
+        <text class="summary__value">{{unknownCount}} 个</text>
+      </view>
+      <view class="summary__item">
+        <text class="summary__label">开放区域</text>
+        <text class="summary__value">{{openCount}} 个</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{selectedArea}}" class="card popup">
+    <view class="popup__head">
+      <view class="popup__title-wrap">
+        <text class="popup__title">{{selectedArea.areaCode}} {{selectedArea.areaName}}</text>
+        <view class="popup__sub">{{selectedArea.stateText}} · 容量 {{selectedArea.capacity || '--'}}</view>
+      </view>
+      <text class="popup__close" bindtap="onClosePopup">关闭</text>
+    </view>
+    <view class="popup__grid">
+      <view class="popup__metric">
+        <text class="popup__label">区域人数</text>
+        <text class="popup__value">{{selectedArea.visitorText}}</text>
+      </view>
+      <view class="popup__metric">
+        <text class="popup__label">客流指数</text>
+        <text class="popup__value">{{selectedArea.indexText}}</text>
+      </view>
+      <view class="popup__metric">
+        <text class="popup__label">客流等级</text>
+        <crowd-level
+          index="{{selectedArea.crowdIndex}}"
+          level="{{selectedArea.level}}"
+          dataQuality="{{selectedArea.displayQuality}}"
+          compact
+        />
+      </view>
+      <view class="popup__metric">
+        <text class="popup__label">数据时间</text>
+        <text class="popup__value popup__value--small">{{selectedArea.recordTime || '未知'}}</text>
+      </view>
+    </view>
+    <view wx:if="{{selectedArea.description}}" class="popup__desc">{{selectedArea.description}}</view>
+    <view class="popup__desc">{{selectedArea.dataTimeLine}}</view>
+    <button class="btn btn--primary btn--block" bindtap="goMap">在地图中查看</button>
+  </view>
+
+  <view class="card">
+    <view class="section-head">
+      <view class="section-title">区域排行</view>
+      <text class="section-link" bindtap="onRefresh">刷新</text>
+    </view>
+    <view class="section-desc">按客流指数降序；未知与关闭区域排在最后，不参与绿色排序。</view>
+    <view
+      wx:for="{{ranking}}"
+      wx:key="areaId"
+      class="rank-row"
+      data-id="{{item.areaId}}"
+      bindtap="onRankingTap"
+    >
+      <text class="rank-row__index">{{item.rank}}</text>
+      <view class="rank-row__main">
+        <view class="rank-row__head">
+          <text class="rank-row__name">{{item.areaCode}} {{item.shortName}}</text>
+          <text class="rank-row__value">{{item.visitorText}} · 指数 {{item.indexText}}</text>
+        </view>
+        <view class="rank-row__track">
+          <view class="rank-row__bar" style="width: {{item.barWidth}}%; background: {{item.color}}"></view>
+        </view>
+        <view class="rank-row__foot">
+          <crowd-level
+            index="{{item.crowdIndex}}"
+            level="{{item.level}}"
+            dataQuality="{{item.displayQuality}}"
+            compact
+          />
+          <text class="rank-row__state">{{item.stateText}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <button class="btn btn--ghost btn--block" bindtap="goMap">返回园区地图</button>
+  </view>
+</view>

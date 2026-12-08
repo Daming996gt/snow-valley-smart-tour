@@ -1,0 +1,26 @@
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32rpx 0;
+  color: #6b7280;
+}
+
+.loading__spinner {
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 16rpx;
+  border: 4rpx solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: loading-rotate 0.8s linear infinite;
+}
+
+.loading__text {
+  font-size: 26rpx;
+}
+
+@keyframes loading-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

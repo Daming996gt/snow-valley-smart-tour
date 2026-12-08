@@ -1,0 +1,35 @@
+.error {
+  padding: 56rpx 32rpx;
+  text-align: center;
+}
+
+.error__icon {
+  width: 64rpx;
+  height: 64rpx;
+  margin: 0 auto 16rpx;
+  line-height: 64rpx;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.error__message {
+  font-size: 28rpx;
+  color: #b91c1c;
+}
+
+.error__detail {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: #9ca3af;
+  word-break: break-all;
+}
+
+.error__btn {
+  margin-top: 28rpx;
+  color: #ffffff;
+  background: #dc2626;
+  border-radius: 999rpx;
+}

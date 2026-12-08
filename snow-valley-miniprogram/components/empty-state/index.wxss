@@ -1,0 +1,31 @@
+.state {
+  padding: 64rpx 32rpx;
+  text-align: center;
+  color: #6b7280;
+}
+
+.state__icon {
+  font-size: 56rpx;
+  color: #cbd5e1;
+  margin-bottom: 16rpx;
+}
+
+.state__title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #374151;
+}
+
+.state__desc {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #9ca3af;
+}
+
+.state__btn {
+  margin-top: 28rpx;
+  color: #ffffff;
+  background: #2563eb;
+  border-radius: 999rpx;
+}

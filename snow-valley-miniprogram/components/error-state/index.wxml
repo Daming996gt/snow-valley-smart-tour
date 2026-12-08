@@ -1,0 +1,6 @@
+<view class="error">
+  <view class="error__icon">!</view>
+  <view class="error__message">{{message}}</view>
+  <view wx:if="{{detail}}" class="error__detail">{{detail}}</view>
+  <button class="error__btn" size="mini" bindtap="onRetry">{{retryText}}</button>
+</view>

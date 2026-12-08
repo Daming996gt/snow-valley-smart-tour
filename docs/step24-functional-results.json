@@ -1,0 +1,259 @@
+{
+  "startedAt": "2026-12-08T09:04:12.579Z",
+  "base": "http://localhost:8080/api/v1",
+  "adminId": "9",
+  "passed": 35,
+  "failed": 0,
+  "total": 35,
+  "observations": {
+    "baselineInputOrder": [
+      "107",
+      "103",
+      "101"
+    ],
+    "recommendedRoute": {
+      "order": "101>103>107",
+      "wait": 38,
+      "walk": 10,
+      "crowdExposureIndex": 42.25,
+      "crowdCost": 0.42,
+      "totalCost": 0.73,
+      "preference": "BALANCED"
+    },
+    "warningArea": {
+      "areaId": "1",
+      "capacity": 200,
+      "redCount": 190,
+      "yellowCount": 140,
+      "lowCount": 20
+    },
+    "concurrent": {
+      "requests": 10,
+      "success": 10,
+      "warningCreatedResponses": 1,
+      "newWarnings": [
+        {
+          "id": "4112",
+          "level": "RED",
+          "status": 0
+        }
+      ]
+    }
+  },
+  "created": {
+    "guests": [
+      "1043",
+      "1044"
+    ],
+    "queueIds": [
+      23076,
+      23077
+    ],
+    "crowdIds": [
+      990083,
+      990084,
+      990087,
+      990085,
+      990086,
+      990088,
+      990089,
+      990092,
+      990090,
+      990093,
+      990091,
+      990094,
+      990095,
+      990096,
+      990097,
+      990098,
+      990099
+    ],
+    "warningIds": [
+      4111,
+      4112,
+      4113,
+      4114,
+      4115
+    ],
+    "noticeIds": [],
+    "routeId": 7011,
+    "closedAttractionId": 990007
+  },
+  "results": [
+    {
+      "name": "S0 临时管理员登录",
+      "pass": true,
+      "evidence": "adminId=9 role=ADMIN_MANAGE"
+    },
+    {
+      "name": "S1 两个独立游客会话",
+      "pass": true,
+      "evidence": "guestA=1043 guestB=1044"
+    },
+    {
+      "name": "S2 读取区域与项目样本",
+      "pass": true,
+      "evidence": "areas=6 attractions=12 scenario=NORMAL"
+    },
+    {
+      "name": "A1 0 个项目返回 400",
+      "pass": true,
+      "evidence": "http=400 code=400 message=attractionIds: attractionIds 不能为空"
+    },
+    {
+      "name": "A2 9 个项目返回 1001",
+      "pass": true,
+      "evidence": "http=400 code=1001 message=项目数量超过上限 8 个（去重后 9 个）"
+    },
+    {
+      "name": "A3 重复项目去重后继续推荐",
+      "pass": true,
+      "evidence": "dropped=[\"101\"] routes=1"
+    },
+    {
+      "name": "A4 不存在项目返回 NOT_FOUND 且不进入候选",
+      "pass": true,
+      "evidence": "http=400 code=400 reason=NOT_FOUND"
+    },
+    {
+      "name": "A5 关闭项目返回 CLOSED",
+      "pass": true,
+      "evidence": "attractionId=990007 http=400 reason=CLOSED"
+    },
+    {
+      "name": "A5b 删除临时关闭项目",
+      "pass": true,
+      "evidence": "attractionId=990007 code=200"
+    },
+    {
+      "name": "A6 maxDuration=10 返回 400",
+      "pass": true,
+      "evidence": "http=400 code=400 fieldErrors=[{\"field\":\"maxDuration\",\"message\":\"maxDuration 不能小于 30\"}]"
+    },
+    {
+      "name": "A7 非法偏好返回 400",
+      "pass": true,
+      "evidence": "http=400 code=400 message=preference: preference 只能是 BALANCED、LESS_QUEUE、LESS_WALK 或 AVOID_CROWD"
+    },
+    {
+      "name": "A8 非法起点返回 INVALID_START_AREA",
+      "pass": true,
+      "evidence": "http=400 code=400 reason=INVALID_START_AREA"
+    },
+    {
+      "name": "A9 同区项目步行 0 分钟",
+      "pass": true,
+      "evidence": "totalWalk=0 legs=0,0"
+    },
+    {
+      "name": "A10 零等待按 0 分钟计入且标记 KNOWN",
+      "pass": true,
+      "evidence": "queueId=23076 totalWait=0 stopWait=0 quality=KNOWN"
+    },
+    {
+      "name": "A11 合法 30 分钟但最少需 33 分钟返回 1002",
+      "pass": true,
+      "evidence": "http=200 code=1002 minimum=33 notes=在已验证的完整路线中，最短等待+步行耗时 33 分钟，超过预算 30 分钟"
+    },
+    {
+      "name": "A12 8 个项目触发候选上限且声明非全局最优",
+      "pass": true,
+      "evidence": "candidateCount=5000 searchLimit=true routes=2 notes=候选数量达到上限 5000，搜索被截断，结果不代表全局最优"
+    },
+    {
+      "name": "A13 方案去重且每条方案指标完整",
+      "pass": true,
+      "evidence": "routes=2 unique=2 deduplicated=true orders=101>107>108>102>103>104>105>106 ; 101>102>107>108>103>104>105>106"
+    },
+    {
+      "name": "A14 记录基准输入顺序与推荐路线真实指标",
+      "pass": true,
+      "evidence": "inputOrder=107>103>101 recommended=101>103>107 wait=38 walk=10 exposure=42.25 cost=0.73"
+    },
+    {
+      "name": "A15 必选高拥挤项目保留到访并提示",
+      "pass": true,
+      "evidence": "index=95 order=103 reason=当前数据下主偏好、少排队、少走路得到相同项目顺序，仅展示一条；等待 30 分钟、步行 3 分钟、拥挤评分 0.75。提示：必经项目「冰雪滑梯」位于高拥挤区域R02（指数 95.00），已保留到访，请预留排队时间。"
+    },
+    {
+      "name": "B0 选择无未处理预警的区域",
+      "pass": true,
+      "evidence": "areaId=1 capacity=200 red=190 yellow=140 low=20"
+    },
+    {
+      "name": "B1 10 个并发红色上报只生成 1 条预警过程",
+      "pass": true,
+      "evidence": "success=10 createdResponses=1 newWarnings=[{\"id\":\"4112\",\"level\":\"RED\",\"status\":0}]"
+    },
+    {
+      "name": "B2 同级重复只刷新不重建",
+      "pass": true,
+      "evidence": "warningCreated=false warningId=4112"
+    },
+    {
+      "name": "B3 红色降级为黄色并关闭旧过程",
+      "pass": true,
+      "evidence": "newId=4113 level=YELLOW oldReason=系统自动降级为黄色预警"
+    },
+    {
+      "name": "B4 黄色升级为红色并关闭旧过程",
+      "pass": true,
+      "evidence": "newId=4114 level=RED oldReason=系统自动升级为红色预警"
+    },
+    {
+      "name": "B5 人工确认并发布引导公告",
+      "pass": true,
+      "evidence": "warningId=4114 status=1 resolved=null noticeVisible=true"
+    },
+    {
+      "name": "B6 人工确认后持续超限不立即重建",
+      "pass": true,
+      "evidence": "warningCreated=false warningId=4114 status=1"
+    },
+    {
+      "name": "B7 指数恢复自动关闭并停止展示公告",
+      "pass": true,
+      "evidence": "level=SMOOTH resolved=2026-12-08 17:04:13 reason=步骤24人工确认；指数恢复，系统自动关闭 noticeVisible=false"
+    },
+    {
+      "name": "B8 恢复后再次超限新建预警",
+      "pass": true,
+      "evidence": "newId=4115 oldId=4114 level=RED"
+    },
+    {
+      "name": "B9 关闭预警时禁止发布公告",
+      "pass": true,
+      "evidence": "http=400 code=400 message=关闭预警时不能继续发布自动引导公告"
+    },
+    {
+      "name": "B10 人工关闭写入恢复时间",
+      "pass": true,
+      "evidence": "warningId=4115 status=1 resolved=2026-12-08 17:04:13"
+    },
+    {
+      "name": "B11 场景切换后汇总与算法一致并恢复",
+      "pass": true,
+      "evidence": "before=NORMAL/MOCK peak=WEEKEND_PEAK/MOCK recommend=WEEKEND_PEAK back=NORMAL/MOCK revision=3"
+    },
+    {
+      "name": "C1 游客 B 不能读取游客 A 的路线",
+      "pass": true,
+      "evidence": "routeId=7011 ownerSave=200 crossReadHttp=403 code=403"
+    },
+    {
+      "name": "C2 JWT 缺失/篡改/身份越权",
+      "pass": true,
+      "evidence": "noToken=401 tampered=401 guestAdmin=403 adminGuest=403"
+    },
+    {
+      "name": "C3 分页与排序白名单",
+      "pass": true,
+      "evidence": "pageSize101=400 pageNum0=400 pageSize100=200 badSort=400"
+    },
+    {
+      "name": "C4 31 天范围与必填校验",
+      "pass": true,
+      "evidence": "crowd32=400 crowd31=200 crowdMissing=400 route32=400 trend32=400 comparison32=400"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+.legend {
+  margin-top: 24rpx;
+  padding: 24rpx 26rpx;
+  background: #ffffff;
+  border-radius: 20rpx;
+  box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.06);
+}
+
+.legend--compact {
+  margin-top: 16rpx;
+  padding: 20rpx;
+}
+
+.legend__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.legend__title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #111827;
+}
+
+.legend__note {
+  margin-left: 16rpx;
+  font-size: 20rpx;
+  color: #9ca3af;
+  text-align: right;
+}
+
+.legend__items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12rpx 20rpx;
+  margin-top: 18rpx;
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.legend__swatch {
+  width: 30rpx;
+  height: 30rpx;
+  flex-shrink: 0;
+  border-radius: 8rpx;
+  border: 2rpx solid rgba(15, 23, 42, 0.08);
+}
+
+.legend__text {
+  display: flex;
+  flex-direction: column;
+  margin-left: 12rpx;
+  min-width: 0;
+}
+
+.legend__label {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #374151;
+}
+
+.legend__range {
+  font-size: 19rpx;
+  color: #9ca3af;
+}
+
+.legend--compact .legend__label {
+  font-size: 21rpx;
+}
+
+.legend--compact .legend__range {
+  font-size: 18rpx;
+}

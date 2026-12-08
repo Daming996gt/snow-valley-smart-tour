@@ -1,0 +1,17 @@
+{
+  "description": "雪谷智游微信小程序",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "enhance": true
+  },
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "snow-valley-miniprogram",
+  "miniprogramRoot": "./"
+}

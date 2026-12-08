@@ -1,0 +1,21 @@
+.wait {
+  display: flex;
+  flex-direction: column;
+}
+
+.wait__value {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+
+.wait__value--unknown {
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.wait__time {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #9ca3af;
+}

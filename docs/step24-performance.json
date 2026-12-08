@@ -1,0 +1,196 @@
+{
+  "startedAt": "2026-12-08T09:03:01.391Z",
+  "finishedAt": "2026-12-08T09:03:04.162Z",
+  "base": "http://localhost:8080/api/v1",
+  "environment": {
+    "platform": "win32 10.0.26300 x64",
+    "cpu": "Intel(R) Core(TM) Ultra 5 338H",
+    "cpuCores": 12,
+    "memoryGB": 31.52,
+    "node": "v26.13.1"
+  },
+  "database": {
+    "measuredAt": "2026-12-08 17:02 (Asia/Shanghai)",
+    "note": "基线业务数据；sys_admin=2 因步骤24临时验证管理员 s24check 存在，验证结束后删除",
+    "park_info": 1,
+    "park_area": 6,
+    "attraction": 12,
+    "crowd_data": 18,
+    "queue_record": 36,
+    "route_record": 1,
+    "route_item": 2,
+    "sys_user": 1,
+    "sys_admin": 2,
+    "user_favorite": 1,
+    "warning_record": 1,
+    "system_notice": 3,
+    "feedback": 1,
+    "operation_log": 146
+  },
+  "config": {
+    "warmup": 10,
+    "sequentialSamples": 50,
+    "concurrencyWorkers": 20,
+    "concurrencyRounds": 3,
+    "targets": {
+      "home": 300,
+      "recommend": 500,
+      "history": 500
+    },
+    "percentileMethod": "nearest-rank"
+  },
+  "created": {
+    "guestId": "1042",
+    "routeId": "7010"
+  },
+  "endpoints": {
+    "home": {
+      "sequential": {
+        "stats": {
+          "count": 50,
+          "min": 8.05,
+          "mean": 11.96,
+          "p50": 11.64,
+          "p95": 14.34,
+          "max": 15.21
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "target": 300,
+        "p95Pass": true,
+        "errorPass": true
+      },
+      "concurrent": {
+        "stats": {
+          "count": 60,
+          "min": 18.33,
+          "mean": 32.49,
+          "p50": 30.39,
+          "p95": 47.69,
+          "max": 48.7
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "target": 300,
+        "p95Pass": true,
+        "errorPass": true
+      }
+    },
+    "recommend": {
+      "sequential": {
+        "stats": {
+          "count": 50,
+          "min": 7.46,
+          "mean": 10.64,
+          "p50": 10.55,
+          "p95": 13.76,
+          "max": 14.76
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "target": 500,
+        "p95Pass": true,
+        "errorPass": true
+      },
+      "concurrent": {
+        "stats": {
+          "count": 60,
+          "min": 12.89,
+          "mean": 24.91,
+          "p50": 25.57,
+          "p95": 33.52,
+          "max": 36.27
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "target": 500,
+        "p95Pass": true,
+        "errorPass": true
+      },
+      "algorithmSequential": {
+        "algorithmTotalMillis": {
+          "count": 50,
+          "min": 4,
+          "mean": 6.84,
+          "p50": 7,
+          "p95": 10,
+          "max": 11
+        },
+        "searchMillis": {
+          "count": 50,
+          "min": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "clientMinusAlgorithmMillis": {
+          "count": 50,
+          "min": 2.46,
+          "mean": 3.8,
+          "p50": 3.76,
+          "p95": 4.81,
+          "max": 6.67
+        }
+      },
+      "algorithmConcurrent": {
+        "algorithmTotalMillis": {
+          "count": 60,
+          "min": 8,
+          "mean": 16.97,
+          "p50": 16,
+          "p95": 26,
+          "max": 31
+        },
+        "searchMillis": {
+          "count": 60,
+          "min": 0,
+          "mean": 0,
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "clientMinusAlgorithmMillis": {
+          "count": 60,
+          "min": 4.3,
+          "mean": 7.94,
+          "p50": 7.49,
+          "p95": 11.86,
+          "max": 15.65
+        }
+      }
+    },
+    "history": {
+      "sequential": {
+        "stats": {
+          "count": 50,
+          "min": 6.19,
+          "mean": 16.14,
+          "p50": 8.27,
+          "p95": 40.64,
+          "max": 126.68
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "target": 500,
+        "p95Pass": true,
+        "errorPass": true
+      },
+      "concurrent": {
+        "stats": {
+          "count": 60,
+          "min": 10.74,
+          "mean": 30.05,
+          "p50": 35.44,
+          "p95": 46.56,
+          "max": 49.98
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "target": 500,
+        "p95Pass": true,
+        "errorPass": true
+      }
+    }
+  }
+}

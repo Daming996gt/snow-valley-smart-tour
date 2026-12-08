@@ -1,0 +1,15 @@
+<view wx:if="{{visible}}" class="legend {{compact ? 'legend--compact' : ''}}">
+  <view class="legend__head">
+    <text class="legend__title">客流热力图例</text>
+    <text class="legend__note">{{note || '后端冻结分级；未知、过期与关闭使用灰色'}}</text>
+  </view>
+  <view class="legend__items">
+    <view wx:for="{{items}}" wx:key="key" class="legend__item">
+      <view class="legend__swatch" style="background: {{item.color}}"></view>
+      <view class="legend__text">
+        <text class="legend__label">{{item.label}}</text>
+        <text class="legend__range">{{item.rangeText}}</text>
+      </view>
+    </view>
+  </view>
+</view>

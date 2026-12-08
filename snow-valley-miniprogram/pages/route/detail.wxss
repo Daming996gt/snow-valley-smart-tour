@@ -1,0 +1,275 @@
+.detail-page {
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+}
+
+.detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.detail-head__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-head__sub {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  color: #9ca3af;
+}
+
+.badge-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+  margin-left: 16rpx;
+}
+
+.badge {
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 20rpx;
+}
+
+.badge--amber {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge--red {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.metrics-card {
+  display: flex;
+  padding: 22rpx 12rpx;
+}
+
+.metric {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.metric__label {
+  font-size: 21rpx;
+  color: #9ca3af;
+}
+
+.metric__value {
+  margin-top: 6rpx;
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.reason {
+  margin-top: 14rpx;
+  padding: 18rpx 20rpx;
+  border-radius: 14rpx;
+  background: #f8fafc;
+  font-size: 25rpx;
+  line-height: 1.65;
+  color: #374151;
+}
+
+.budget {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  line-height: 1.55;
+  color: #92400e;
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.section-hint {
+  font-size: 23rpx;
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.map-card {
+  padding-bottom: 20rpx;
+}
+
+.route-canvas {
+  display: block;
+  margin: 18rpx auto 0;
+  border-radius: 14rpx;
+  overflow: hidden;
+  background: #eef7fc;
+}
+
+.map-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: #fffbeb;
+}
+
+.map-warning__text {
+  flex: 1;
+  margin-right: 14rpx;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: #92400e;
+}
+
+.map-warning__btn {
+  margin: 0;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #92400e;
+  font-size: 22rpx;
+}
+
+.map-caption {
+  margin-top: 12rpx;
+  font-size: 21rpx;
+  line-height: 1.55;
+  color: #94a3b8;
+}
+
+.stop-list {
+  margin-top: 14rpx;
+}
+
+.stop {
+  display: flex;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.stop:last-child {
+  border-bottom: none;
+}
+
+.stop__seq {
+  width: 44rpx;
+  height: 44rpx;
+  margin-right: 16rpx;
+  line-height: 44rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.stop__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.stop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stop__name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.stop__area {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  color: #9ca3af;
+}
+
+.stop__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx 18rpx;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+.note-card {
+  margin-top: 20rpx;
+  padding: 20rpx 22rpx;
+  border-radius: 16rpx;
+  background: #eff6ff;
+}
+
+.note-card--warn {
+  background: #fffbeb;
+}
+
+.note-card__title {
+  display: block;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #1d4ed8;
+}
+
+.note-card--warn .note-card__title {
+  color: #92400e;
+}
+
+.note-card__text {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  line-height: 1.6;
+  color: #4b5563;
+}
+
+.note-card__line {
+  margin-top: 6rpx;
+  font-size: 23rpx;
+  line-height: 1.6;
+  color: #6b7280;
+}
+
+.save-btn {
+  margin-top: 30rpx;
+  padding: 22rpx 0;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.save-btn[disabled] {
+  background: #e2e8f0;
+  color: #94a3b8;
+}
+
+.save-note {
+  margin-top: 12rpx;
+  text-align: center;
+  font-size: 21rpx;
+  line-height: 1.55;
+  color: #9ca3af;
+}
+
+.saved-card {
+  margin-top: 24rpx;
+}
+
+.saved-btn {
+  margin-top: 16rpx;
+  padding: 16rpx 0;
+}
+
+.back-btn {
+  margin-top: 24rpx;
+  padding: 20rpx 0;
+}

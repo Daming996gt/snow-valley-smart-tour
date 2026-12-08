@@ -1,0 +1,68 @@
+<view class="container safe-bottom favorite-page">
+  <view class="page-title">我的收藏</view>
+  <view class="page-desc">收藏按游客身份隔离；等待与拥挤等级为当前场景的实时快照。</view>
+
+  <loading wx:if="{{loading && !items.length}}" visible="{{true}}" text="正在加载收藏" />
+
+  <error-state
+    wx:elif="{{error && !items.length}}"
+    message="{{error}}"
+    bind:retry="onRetry"
+  />
+
+  <empty-state
+    wx:elif="{{!loading && !error && !items.length}}"
+    title="还没有收藏"
+    description="在项目详情点击“收藏”即可加入这里。关闭的项目仍可取消收藏。"
+    actionText="去项目列表"
+    bind:action="goAttractions"
+  />
+
+  <block wx:else>
+    <view class="favorite-meta">共 {{total}} 条收藏</view>
+    <view class="favorite-list">
+      <view
+        wx:for="{{items}}"
+        wx:key="id"
+        class="card favorite-card"
+        data-id="{{item.attractionId}}"
+        bindtap="onItemTap"
+      >
+        <view class="favorite-cover">
+          <image wx:if="{{item.imageUrl}}" class="favorite-cover__img" src="{{item.imageUrl}}" mode="aspectFill" />
+          <view wx:else class="favorite-cover__fallback">无图</view>
+        </view>
+        <view class="favorite-main">
+          <view class="favorite-head">
+            <text class="favorite-name">{{item.attractionName}}</text>
+            <text class="crowd-tag crowd-tag--{{item.crowdTone}}">{{item.crowdText}}</text>
+          </view>
+          <view class="favorite-sub">{{item.areaName || '区域未知'}} · 当前等待 {{item.waitText}}</view>
+          <view class="favorite-foot">
+            <text class="favorite-time">{{item.createdAtText}}</text>
+            <button
+              class="btn btn--danger favorite-remove"
+              size="mini"
+              loading="{{removingId === item.id}}"
+              disabled="{{removingId === item.id}}"
+              data-id="{{item.id}}"
+              data-name="{{item.attractionName}}"
+              catchtap="onRemove"
+            >取消收藏</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{error}}" class="inline-error">{{error}} <text class="inline-error__retry" bindtap="onRetry">重试</text></view>
+
+    <button
+      wx:if="{{hasMore}}"
+      class="btn btn--ghost btn--block load-more"
+      loading="{{loadingMore}}"
+      disabled="{{loadingMore}}"
+      bindtap="onLoadMore"
+    >{{loadingMore ? '正在加载…' : '加载更多'}}</button>
+    <view wx:elif="{{items.length}}" class="list-end">已加载全部收藏</view>
+  </block>
+</view>

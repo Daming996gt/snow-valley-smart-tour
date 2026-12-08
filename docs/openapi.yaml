@@ -1,0 +1,3035 @@
+openapi: 3.0.3
+info:
+  title: 雪谷智游 API 契约
+  version: 1.0.0
+  description: |
+    《雪谷智游》三端统一接口契约，基础路径 /api/v1/。
+
+    ## 通用约定
+    - 统一响应外壳：`{ code, message, data, timestamp }`，成功 `code=200`；HTTP 状态码同时正确使用。
+    - 分页数据：`data = { total, list, pageNum, pageSize, pages }`，`pageNum` 从 1 开始，`pageSize` 上限 100。
+    - **BIGINT 主键在 JSON 中一律使用字符串**（`"101"`），路径参数同为字符串，避免 JavaScript 精度损失。此项为工程补充。
+    - 业务时间字段格式 `yyyy-MM-dd HH:mm:ss`，业务时区 `Asia/Shanghai`；响应外壳的 `timestamp` 为 epoch 毫秒（整数）。
+    - 演示数据来源仅 `MOCK` / `MANUAL`；所有当前数据查询按“当前场景 + 当前来源 + record_time 最新”取值，缺失标记 `UNKNOWN`，不跨场景补值。
+    - 路线推荐为只读计算，不自动保存；保存必须显式调用 `POST /routes/save`。
+    - 保存必须回传推荐接口下发的签名凭据 `saveToken`；后端重新校验签名、有效期与完整快照，
+      不接受前端任意 totalCost 或项目顺序。同一用户与同一凭据重复保存返回同一记录。
+    - 收藏重复添加幂等；逻辑删除后再次添加恢复原记录。历史路线详情展示保存时快照。
+    - 游客私有接口从令牌解析身份，不信任请求体中的 userId。
+    - 所有 `/admin/**` 除登录外均需管理员 JWT；管理端只读接口同样鉴权。
+    - 标记 `[工程补充]` 的接口为说明书未定义、本契约补齐的能力。
+  contact:
+    name: 雪谷智游开发组
+servers:
+  - url: http://localhost:8080/api/v1
+    description: 本地开发
+security: []
+tags:
+  - name: 首页
+  - name: 地图与区域
+  - name: 项目
+  - name: 客流
+  - name: 路线
+  - name: 游客
+  - name: 管理-认证
+  - name: 管理-驾驶舱
+  - name: 管理-区域
+  - name: 管理-项目
+  - name: 管理-客流与排队
+  - name: 管理-预警
+  - name: 管理-场景与阈值
+  - name: 管理-公告
+  - name: 管理-地图配置
+  - name: 管理-管理员
+  - name: 管理-日志
+  - name: 管理-统计
+  - name: 系统
+
+paths:
+  # ================= 系统 =================
+  /health:
+    get:
+      tags: [系统]
+      summary: 健康检查
+      description: |
+        仅返回服务可公开的运行状态，不包含数据库连接、环境变量、主机名等内部信息。
+        `serverTime` 为 Asia/Shanghai 的业务时间字符串，`timestamp` 仍为响应生成时刻的 epoch 毫秒。
+      operationId: getHealth
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Health'
+              example:
+                code: 200
+                message: success
+                data:
+                  status: UP
+                  serverTime: '2026-12-07 14:30:00'
+                  version: 0.1.0
+                timestamp: 1796625000000
+        '500': { $ref: '#/components/responses/ServerError' }
+  # ================= 首页 =================
+  /home/overview:
+    get:
+      tags: [首页]
+      summary: 首页概况
+      operationId: getHomeOverview
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdQuery'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/HomeOverview'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /home/hot-attractions:
+    get:
+      tags: [首页]
+      summary: 热门项目
+      operationId: getHotAttractions
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 10, default: 5 }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Attraction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /home/crowd-summary:
+    get:
+      tags: [首页]
+      summary: 客流概况
+      operationId: getHomeCrowdSummary
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CrowdSummary' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /home/notices:
+    get:
+      tags: [首页]
+      summary: 园区公告（已发布）
+      operationId: getHomeNotices
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 20, default: 3 }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Notice' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 地图与区域 =================
+  /park/info:
+    get:
+      tags: [地图与区域]
+      summary: 园区信息
+      operationId: getParkInfo
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ParkInfo' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /park/map:
+    get:
+      tags: [地图与区域]
+      summary: 地图配置
+      operationId: getParkMap
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MapConfig' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /areas:
+    get:
+      tags: [地图与区域]
+      summary: 区域列表
+      operationId: listAreas
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdQuery'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Area' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /areas/{id}:
+    get:
+      tags: [地图与区域]
+      summary: 区域详情
+      operationId: getArea
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AreaDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /areas/{id}/attractions:
+    get:
+      tags: [地图与区域]
+      summary: 区域项目
+      operationId: listAreaAttractions
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/ScenarioIdQuery'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/Attraction' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 项目 =================
+  /attractions:
+    get:
+      tags: [项目]
+      summary: 项目列表
+      operationId: listAttractions
+      parameters:
+        - name: areaId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - name: category
+          in: query
+          schema: { type: string, maxLength: 32 }
+        - name: status
+          in: query
+          schema: { type: integer, enum: [0, 1] }
+        - name: keyword
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/Order'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/Attraction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /attractions/categories:
+    get:
+      tags: [项目]
+      summary: 项目分类
+      operationId: listAttractionCategories
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { type: string }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /attractions/{id}:
+    get:
+      tags: [项目]
+      summary: 项目详情
+      operationId: getAttraction
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AttractionDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /attractions/{id}/status:
+    get:
+      tags: [项目]
+      summary: 项目开放状态
+      operationId: getAttractionStatus
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AttractionStatus' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /attractions/{id}/wait-time:
+    get:
+      tags: [项目]
+      summary: 项目等待时间
+      operationId: getAttractionWaitTime
+      description: 只返回最新一条记录；无数据时 waitMinutes 为 null、dataQuality=UNKNOWN。
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WaitTime' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 客流 =================
+  /crowd/current:
+    get:
+      tags: [客流]
+      summary: 当前客流（全园快照）
+      operationId: getCrowdCurrent
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdQuery'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CrowdCurrent' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /crowd/areas:
+    get:
+      tags: [客流]
+      summary: 区域客流（热力图数据）
+      operationId: listCrowdAreas
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdQuery'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          scenarioId: { type: string }
+                          dataSource: { $ref: '#/components/schemas/DataSource' }
+                          scenarioRevision: { type: integer }
+                          snapshotTime: { $ref: '#/components/schemas/DateTime' }
+                          dataAvailable: { type: boolean }
+                          areas:
+                            type: array
+                            items: { $ref: '#/components/schemas/CrowdArea' }
+                          notes:
+                            type: array
+                            items: { type: string }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /crowd/areas/{id}:
+    get:
+      tags: [客流]
+      summary: 单区域客流
+      operationId: getCrowdArea
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/ScenarioIdQuery'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CrowdArea' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /crowd/history:
+    get:
+      tags: [客流]
+      summary: 历史客流
+      description: 必须传时间范围，跨度上限 31 天；只读。
+      operationId: listCrowdHistory
+      parameters:
+        - name: areaId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - name: scenarioId
+          in: query
+          schema: { $ref: '#/components/schemas/ScenarioId' }
+        - name: dataSource
+          in: query
+          schema: { $ref: '#/components/schemas/DataSource' }
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/CrowdHistoryRecord' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /crowd/trend:
+    get:
+      tags: [客流]
+      summary: 客流趋势
+      operationId: getCrowdTrend
+      parameters:
+        - name: areaId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/Granularity'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CrowdTrendPoint' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 路线 =================
+  /routes/recommend:
+    post:
+      tags: [路线]
+      summary: 智能路线推荐（只读计算，不保存）
+      operationId: recommendRoutes
+      description: |
+        规则：
+        - attractionIds 先去重再校验；去重后 1—8 个，重复项通过 droppedDuplicateIds 返回。
+        - 关闭项目、不存在的项目返回 400（data.invalidItems 给出原因）。
+        - 路网不可达返回 400（data.invalidItems.reason=UNREACHABLE）。
+        - 缺失排队/客流数据不报错，按 0 参与计算并写入 degradationNotes，dataQuality=UNKNOWN。
+        - 时间预算不足返回 HTTP 200 + code=1002；项目数超过 8 返回 HTTP 400 + code=1001。
+        - 结果基于请求时刻快照，不自动保存；保存需调用 /routes/save。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RouteRecommendRequest' }
+      responses:
+        '200':
+          description: 成功；或 code=1002 无可行路线
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RouteRecommendResult' }
+              examples:
+                ok:
+                  $ref: '#/components/examples/RecommendOk'
+                noRoute:
+                  $ref: '#/components/examples/RecommendNoRoute'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /routes/{id}:
+    get:
+      tags: [路线]
+      summary: 路线详情（快照）
+      operationId: getRoute
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SavedRouteDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /routes/history:
+    get:
+      tags: [路线]
+      summary: 历史路线
+      operationId: listRouteHistory
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/RouteHistoryItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /routes/save:
+    post:
+      tags: [路线]
+      summary: 保存路线快照
+      operationId: saveRoute
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RouteSaveRequest' }
+      responses:
+        '200':
+          description: 成功；同一用户相同快照重复保存返回已存在记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RouteSaveResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 游客 =================
+  /guest/session:
+    post:
+      tags: [游客]
+      summary: 匿名游客会话（工程补充）
+      operationId: createGuestSession
+      description: |
+        [工程补充] 为首版无微信登录的演示提供匿名身份。后端创建 is_anonymous=1 的 sys_user 并签发游客 JWT。
+        若请求头携带仍有效的游客令牌，则恢复同一身份并重新签发；令牌无效时创建新游客。
+        收藏、历史路线、反馈均从该令牌解析 user_id，不接受前端提交的 userId、openid 或角色。
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AuthSession' }
+              example:
+                code: 200
+                message: success
+                data:
+                  guestId: '1001'
+                  token: eyJhbGciOiJIUzI1NiJ9.guest-payload.signature
+                  tokenType: Bearer
+                  expiresIn: 7200
+                timestamp: 1796625000000
+        '500': { $ref: '#/components/responses/ServerError' }
+  /users/me:
+    get:
+      tags: [游客]
+      summary: 当前游客信息
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/GuestProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /favorites:
+    get:
+      tags: [游客]
+      summary: 收藏列表
+      operationId: listFavorites
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/FavoriteItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [游客]
+      summary: 添加收藏
+      operationId: addFavorite
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [attractionId]
+              properties:
+                attractionId: { type: string, pattern: '^[0-9]+$' }
+      responses:
+        '200':
+          description: 成功；重复收藏返回已有记录
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FavoriteItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /favorites/{id}:
+    delete:
+      tags: [游客]
+      summary: 取消收藏
+      operationId: removeFavorite
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /feedback:
+    post:
+      tags: [游客]
+      summary: 提交意见反馈
+      operationId: submitFeedback
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FeedbackRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/FeedbackResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-认证 =================
+  /admin/login:
+    post:
+      tags: [管理-认证]
+      summary: 管理员登录
+      operationId: adminLogin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminLoginRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminSession' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-驾驶舱 =================
+  /admin/dashboard:
+    get:
+      tags: [管理-驾驶舱]
+      summary: 驾驶舱数据
+      operationId: getDashboard
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: scenarioId
+          in: query
+          schema: { $ref: '#/components/schemas/ScenarioId' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Dashboard' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-区域 =================
+  /admin/areas:
+    get:
+      tags: [管理-区域]
+      summary: 区域管理列表（工程补充）
+      operationId: adminListAreas
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: isOpen
+          in: query
+          schema: { type: integer, enum: [0, 1] }
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/AdminArea' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [管理-区域]
+      summary: 新增区域
+      operationId: adminCreateArea
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminAreaUpsertRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminArea' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /admin/areas/{id}:
+    put:
+      tags: [管理-区域]
+      summary: 修改区域
+      operationId: adminUpdateArea
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminAreaUpsertRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminArea' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [管理-区域]
+      summary: 删除区域
+      operationId: adminDeleteArea
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-项目 =================
+  /admin/attractions:
+    get:
+      tags: [管理-项目]
+      summary: 项目管理列表（工程补充）
+      operationId: adminListAttractions
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: areaId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - name: status
+          in: query
+          schema: { type: integer, enum: [0, 1] }
+        - name: keyword
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/AdminAttraction' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [管理-项目]
+      summary: 新增项目
+      operationId: adminCreateAttraction
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminAttractionUpsertRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminAttraction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /admin/attractions/{id}:
+    put:
+      tags: [管理-项目]
+      summary: 修改项目
+      operationId: adminUpdateAttraction
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminAttractionUpsertRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminAttraction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [管理-项目]
+      summary: 删除项目
+      operationId: adminDeleteAttraction
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-客流与排队 =================
+  /admin/crowd:
+    get:
+      tags: [管理-客流与排队]
+      summary: 客流记录列表（工程补充）
+      operationId: adminListCrowd
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: areaId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - name: scenarioId
+          in: query
+          schema: { $ref: '#/components/schemas/ScenarioId' }
+        - name: dataSource
+          in: query
+          schema: { $ref: '#/components/schemas/DataSource' }
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/CrowdHistoryRecord' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [管理-客流与排队]
+      summary: 录入客流（触发指数与预警）
+      operationId: adminCreateCrowd
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CrowdReportRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CrowdReportResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /admin/queue:
+    get:
+      tags: [管理-客流与排队]
+      summary: 排队记录列表（工程补充）
+      operationId: adminListQueue
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: attractionId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/QueueRecord' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [管理-客流与排队]
+      summary: 更新排队信息
+      operationId: adminCreateQueue
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QueueReportRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/QueueRecord' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-预警 =================
+  /admin/warnings:
+    get:
+      tags: [管理-预警]
+      summary: 预警列表
+      operationId: adminListWarnings
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: areaId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - name: level
+          in: query
+          schema: { type: string, enum: [YELLOW, RED] }
+        - name: status
+          in: query
+          schema: { type: integer, enum: [0, 1] }
+        - name: scenarioId
+          in: query
+          schema: { $ref: '#/components/schemas/ScenarioId' }
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/Warning' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /admin/warnings/{id}:
+    put:
+      tags: [管理-预警]
+      summary: 处理或关闭预警
+      operationId: adminHandleWarning
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WarningHandleRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Warning' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-场景与阈值 =================
+  /admin/scenario:
+    get:
+      tags: [管理-场景与阈值]
+      summary: 当前场景（工程补充）
+      operationId: getScenarioState
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ScenarioState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [管理-场景与阈值]
+      summary: 切换演示场景（工程补充）
+      operationId: switchScenario
+      security:
+        - bearerAuth: []
+      description: 只切换生效场景与来源，不删除历史记录；MANUAL 场景需具备完整样本。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScenarioSwitchRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ScenarioState' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /admin/settings/thresholds:
+    get:
+      tags: [管理-场景与阈值]
+      summary: 查询阈值（工程补充）
+      operationId: getThresholds
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ThresholdConfig' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [管理-场景与阈值]
+      summary: 修改预警阈值（工程补充）
+      operationId: updateThresholds
+      security:
+        - bearerAuth: []
+      description: 只允许修改预警阈值（yellow < red ≤ 100）；颜色分级阈值只读，不受影响。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ThresholdUpdateRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ThresholdConfig' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-公告 =================
+  /admin/notices:
+    get:
+      tags: [管理-公告]
+      summary: 公告列表（工程补充）
+      operationId: adminListNotices
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema: { type: integer, enum: [0, 1] }
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/Notice' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [管理-公告]
+      summary: 发布公告（工程补充）
+      operationId: adminCreateNotice
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoticeUpsertRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Notice' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /admin/notices/{id}:
+    put:
+      tags: [管理-公告]
+      summary: 修改公告（工程补充）
+      operationId: adminUpdateNotice
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoticeUpsertRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Notice' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [管理-公告]
+      summary: 删除公告（工程补充）
+      operationId: adminDeleteNotice
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-地图配置 =================
+  /admin/map-config:
+    get:
+      tags: [管理-地图配置]
+      summary: 地图配置（工程补充）
+      operationId: adminGetMapConfig
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MapConfig' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [管理-地图配置]
+      summary: 更新地图配置（工程补充）
+      operationId: adminUpdateMapConfig
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MapConfigUpdateRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MapConfig' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-管理员 =================
+  /admin/admins:
+    get:
+      tags: [管理-管理员]
+      summary: 管理员列表（工程补充）
+      operationId: adminListAdmins
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/AdminAccount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [管理-管理员]
+      summary: 新增管理员（工程补充）
+      operationId: adminCreateAdmin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUpsertRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminAccount' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /admin/admins/{id}:
+    put:
+      tags: [管理-管理员]
+      summary: 修改管理员（工程补充）
+      operationId: adminUpdateAdmin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUpsertRequest' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/AdminAccount' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [管理-管理员]
+      summary: 删除管理员（工程补充）
+      operationId: adminDeleteAdmin
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-日志 =================
+  /admin/operation-logs:
+    get:
+      tags: [管理-日志]
+      summary: 操作日志（工程补充）
+      operationId: adminListOperationLogs
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: adminId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - name: operation
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: targetType
+          in: query
+          schema: { type: string, maxLength: 32 }
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/PageNum'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/PageResult'
+                          - type: object
+                            properties:
+                              list:
+                                type: array
+                                items: { $ref: '#/components/schemas/OperationLog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ================= 管理-统计 =================
+  /admin/stats/trend:
+    get:
+      tags: [管理-统计]
+      summary: 历史趋势（工程补充）
+      operationId: adminStatsTrend
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: areaId
+          in: query
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+        - $ref: '#/components/parameters/Granularity'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CrowdTrendPoint' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /admin/stats/area-comparison:
+    get:
+      tags: [管理-统计]
+      summary: 区域对比（工程补充）
+      operationId: adminStatsAreaComparison
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StartTime'
+        - $ref: '#/components/parameters/EndTime'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/AreaComparisonItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      description: BIGINT 主键，字符串形式
+      schema: { type: string, pattern: '^[0-9]+$' }
+    PageNum:
+      name: pageNum
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+    SortBy:
+      name: sortBy
+      in: query
+      description: 排序字段，白名单校验
+      schema: { type: string, maxLength: 32 }
+    Order:
+      name: order
+      in: query
+      schema: { type: string, enum: [asc, desc], default: asc }
+    StartTime:
+      name: startTime
+      in: query
+      required: true
+      schema: { $ref: '#/components/schemas/DateTime' }
+    EndTime:
+      name: endTime
+      in: query
+      required: true
+      description: 与 startTime 跨度不超过 31 天
+      schema: { $ref: '#/components/schemas/DateTime' }
+    Granularity:
+      name: granularity
+      in: query
+      schema: { type: string, enum: [hour, day], default: hour }
+    ScenarioIdQuery:
+      name: scenarioId
+      in: query
+      description: 不传则使用当前生效场景
+      schema: { $ref: '#/components/schemas/ScenarioId' }
+
+  responses:
+    BadRequest:
+      description: 参数校验失败（HTTP 400）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Result' }
+          example:
+            code: 400
+            message: 'maxDuration: 必须在 30 到 480 之间'
+            data:
+              fieldErrors:
+                - field: maxDuration
+                  message: 必须在 30 到 480 之间
+            timestamp: 1796625000000
+    Unauthorized:
+      description: 未登录或令牌失效（HTTP 401）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Result' }
+          example:
+            code: 401
+            message: 未登录或令牌已失效
+            data: null
+            timestamp: 1796625000000
+    Forbidden:
+      description: 无权限（HTTP 403）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Result' }
+          example:
+            code: 403
+            message: 权限不足
+            data: null
+            timestamp: 1796625000000
+    NotFound:
+      description: 资源不存在（HTTP 404）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Result' }
+          example:
+            code: 404
+            message: 资源不存在
+            data: null
+            timestamp: 1796625000000
+    ServerError:
+      description: 服务端内部错误（HTTP 500）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Result' }
+          example:
+            code: 500
+            message: 服务暂时不可用，请稍后重试
+            data: null
+            timestamp: 1796625000000
+
+  schemas:
+    Health:
+      type: object
+      required: [status, serverTime, version]
+      description: 健康检查公开视图
+      properties:
+        status:
+          type: string
+          description: 服务状态，固定 UP 表示进程可响应
+          example: UP
+        serverTime:
+          $ref: '#/components/schemas/DateTime'
+        version:
+          type: string
+          description: 应用版本
+          example: 0.1.0
+
+    DateTime:
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$'
+      example: '2026-12-07 14:30:00'
+      description: 业务时间，Asia/Shanghai，格式 yyyy-MM-dd HH:mm:ss
+
+    DataSource:
+      type: string
+      enum: [MOCK, MANUAL, DEVICE]
+      description: 第一版仅实现 MOCK / MANUAL
+
+    ScenarioId:
+      type: string
+      enum: [NORMAL, WEEKEND_PEAK, HOLIDAY_JAM]
+
+    Preference:
+      type: string
+      enum: [BALANCED, LESS_QUEUE, LESS_WALK, AVOID_CROWD]
+
+    CrowdLevel:
+      type: string
+      enum: [SMOOTH, MODERATE, CROWDED, HIGHLY_CROWDED]
+
+    DataQuality:
+      type: string
+      enum: [KNOWN, UNKNOWN]
+
+    Result:
+      type: object
+      required: [code, message, timestamp]
+      properties:
+        code: { type: integer, example: 200, description: 业务响应码，200 成功 }
+        message: { type: string, example: success }
+        data:
+          description: 业务数据，失败时可为 null 或错误明细
+        timestamp: { type: integer, format: int64, example: 1796625000000, description: epoch 毫秒 }
+
+    PageResult:
+      type: object
+      required: [total, list, pageNum, pageSize, pages]
+      properties:
+        total: { type: integer, format: int64 }
+        list: { type: array, items: {} }
+        pageNum: { type: integer }
+        pageSize: { type: integer }
+        pages: { type: integer }
+
+    FieldError:
+      type: object
+      properties:
+        field: { type: string }
+        message: { type: string }
+
+    AuthSession:
+      type: object
+      properties:
+        guestId: { type: string, pattern: '^[0-9]+$' }
+        token: { type: string }
+        tokenType: { type: string, example: Bearer }
+        expiresIn: { type: integer, description: 秒 }
+
+    GuestProfile:
+      type: object
+      properties:
+        id: { type: string }
+        nickname: { type: string }
+        isAnonymous: { type: boolean }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+
+    ParkInfo:
+      type: object
+      properties:
+        id: { type: string }
+        parkName: { type: string }
+        description: { type: string }
+        coverUrl: { type: string }
+        openStatus: { type: integer, enum: [0, 1] }
+        currentScenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        currentDataSource: { $ref: '#/components/schemas/DataSource' }
+        mapConfigVersion: { type: string }
+        scenarioRevision: { type: integer }
+
+    CrowdSummary:
+      type: object
+      description: |
+        当前场景的开放区域客流快照概况（[工程补充] 字段用于统计口径追溯）。
+        只统计 `is_open=1` 的未删除区域，按当前来源的最新记录聚合；
+        `totalVisitors` 仅在覆盖完整且所有记录属于同一快照时刻时返回，否则为 null。
+        该值是快照合计，不是累计入园人数。
+      properties:
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioRevision: { type: integer, description: '[工程补充] 当前场景配置修订号' }
+        computedAt: { $ref: '#/components/schemas/DateTime' }
+        scope:
+          type: string
+          enum: [OPEN_AREA_SNAPSHOT]
+          description: '[工程补充] 统计范围：当前场景/来源下 is_open=1 的区域快照'
+        snapshotTime: { $ref: '#/components/schemas/DateTime' }
+        totalVisitors:
+          type: integer
+          nullable: true
+          description: 当前场景的区域人数合计；仅覆盖完整且快照时间一致时有值，可能是 null
+        totalVisitorsAvailable:
+          type: boolean
+          description: '[工程补充] 区域人数合计是否可用（覆盖完整且快照时间一致）'
+        totalVisitorsLabel:
+          type: string
+          example: 当前场景的区域人数合计
+          description: '[工程补充] 展示名称，前端不得改写成“今日入园人数”'
+        avgCrowdIndex: { type: number, format: double, nullable: true }
+        maxCrowdIndex: { type: number, format: double, nullable: true }
+        crowdedAreaCount: { type: integer, description: 等级指数 ≥61 的已覆盖开放区域数 }
+        level: { $ref: '#/components/schemas/CrowdLevel' }
+        dataAvailable: { type: boolean, description: '[工程补充] 所有开放区域是否都有当前记录' }
+        snapshotConsistent: { type: boolean, description: '[工程补充] 已覆盖区域的记录时间是否完全一致' }
+        missingAreas:
+          type: array
+          description: '[工程补充] 当前场景/来源下无有效记录的开放区域编码'
+          items: { type: string }
+        note: { type: string }
+
+    HomeOverview:
+      type: object
+      properties:
+        park: { $ref: '#/components/schemas/ParkInfo' }
+        crowd: { $ref: '#/components/schemas/CrowdSummary' }
+        notices:
+          type: array
+          items: { $ref: '#/components/schemas/Notice' }
+        hotAttractions:
+          type: array
+          items: { $ref: '#/components/schemas/Attraction' }
+        recommendedRoute:
+          allOf:
+            - $ref: '#/components/schemas/RoutePlan'
+          description: 首页示意推荐（BALANCED，取 1 条）；不落库，失败或数据不足时为 null
+        routeEntry:
+          type: object
+          description: |
+            [工程补充] 路线入口引导。首版路线算法未接入首页时 `available=false`，
+            仅提示用户选择起点与项目；不得返回硬编码算法卡片或示例路线数值。
+          properties:
+            available: { type: boolean }
+            title: { type: string }
+            actionText: { type: string }
+            note: { type: string }
+
+    Notice:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        content: { type: string }
+        status: { type: integer, enum: [0, 1], description: 0 草稿 / 1 已发布 }
+        publishTime: { $ref: '#/components/schemas/DateTime' }
+        createdBy: { type: string }
+
+    Area:
+      type: object
+      properties:
+        id: { type: string }
+        areaCode: { type: string, example: R01 }
+        areaName: { type: string }
+        centerX: { type: number, format: double }
+        centerY: { type: number, format: double }
+        capacity: { type: integer, description: 演示假设容量 }
+        isOpen: { type: integer, enum: [0, 1] }
+        description: { type: string }
+        visitorCount: { type: integer, nullable: true }
+        crowdIndex: { type: number, format: double, nullable: true }
+        crowdLevelIndex: { type: integer, minimum: 0, maximum: 100, nullable: true }
+        crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        dataQuality: { $ref: '#/components/schemas/DataQuality' }
+        dataAvailable: { type: boolean, description: 当前场景/来源下是否存在有效记录 }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        scenarioRevision: { type: integer, description: 当前生效配置修订号 }
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+
+    AreaDetail:
+      allOf:
+        - $ref: '#/components/schemas/Area'
+        - type: object
+          properties:
+            attractions:
+              type: array
+              items: { $ref: '#/components/schemas/Attraction' }
+
+    MapConfig:
+      type: object
+      properties:
+        version: { type: string, example: map-v1 }
+        backgroundUrl: { type: string }
+        width: { type: integer, example: 1200 }
+        height: { type: integer, example: 900 }
+        isAssumption: { type: boolean, example: true, description: 示意坐标，非真实测绘 }
+        updatedAt: { $ref: '#/components/schemas/DateTime' }
+        areas:
+          type: array
+          items:
+            type: object
+            properties:
+              areaId: { type: string }
+              areaCode: { type: string }
+              x: { type: number, format: double }
+              y: { type: number, format: double }
+              width: { type: number, format: double }
+              height: { type: number, format: double }
+        attractions:
+          type: array
+          items:
+            type: object
+            properties:
+              attractionId: { type: string }
+              x: { type: number, format: double }
+              y: { type: number, format: double }
+              markerIcon: { type: string }
+
+    Attraction:
+      type: object
+      properties:
+        id: { type: string }
+        areaId: { type: string }
+        areaCode: { type: string }
+        areaName: { type: string }
+        name: { type: string }
+        category: { type: string }
+        imageUrl: { type: string }
+        posX: { type: number, format: double }
+        posY: { type: number, format: double }
+        status: { type: integer, enum: [0, 1], description: 0 关闭 / 1 开放 }
+        sortWeight: { type: integer }
+        waitMinutes: { type: integer, nullable: true }
+        crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        crowdIndex: { type: number, format: double, nullable: true }
+        isFavorite: { type: boolean }
+        dataQuality: { $ref: '#/components/schemas/DataQuality' }
+        dataAvailable: { type: boolean, description: 当前场景/来源下是否存在等待时间记录 }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        scenarioRevision: { type: integer }
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+
+    AttractionDetail:
+      allOf:
+        - $ref: '#/components/schemas/Attraction'
+        - type: object
+          properties:
+            description: { type: string }
+            note: { type: string, description: 演示边界说明，如“等待时间为模拟数据” }
+
+    AttractionStatus:
+      type: object
+      properties:
+        attractionId: { type: string }
+        status: { type: integer, enum: [0, 1] }
+        statusText: { type: string, example: 开放 }
+        updatedAt: { $ref: '#/components/schemas/DateTime' }
+
+    WaitTime:
+      type: object
+      properties:
+        attractionId: { type: string }
+        waitMinutes: { type: integer, nullable: true }
+        dataQuality: { $ref: '#/components/schemas/DataQuality' }
+        dataAvailable: { type: boolean }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        scenarioRevision: { type: integer }
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+
+    CrowdArea:
+      type: object
+      properties:
+        areaId: { type: string }
+        areaCode: { type: string }
+        areaName: { type: string }
+        visitorCount: { type: integer, nullable: true }
+        crowdIndex: { type: number, format: double, nullable: true }
+        crowdLevelIndex: { type: integer, nullable: true }
+        crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        dataQuality: { $ref: '#/components/schemas/DataQuality' }
+        dataAvailable: { type: boolean }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        scenarioRevision: { type: integer }
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+
+    CrowdCurrent:
+      type: object
+      properties:
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioRevision: { type: integer }
+        snapshotTime: { $ref: '#/components/schemas/DateTime' }
+        totalVisitors:
+          type: integer
+          nullable: true
+          description: 已知区域人数快照合计；无任何有效记录时为 null，不补 0
+        dataAvailable: { type: boolean, description: 所有活动区域是否都有有效记录 }
+        areas:
+          type: array
+          items: { $ref: '#/components/schemas/CrowdArea' }
+        notes:
+          type: array
+          items: { type: string }
+
+    CrowdHistoryRecord:
+      type: object
+      properties:
+        id: { type: string }
+        areaId: { type: string }
+        areaCode: { type: string }
+        areaName: { type: string }
+        visitorCount: { type: integer }
+        crowdIndex: { type: number, format: double }
+        crowdLevelIndex: { type: integer }
+        crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+        createdBy: { type: string }
+
+    CrowdTrendPoint:
+      type: object
+      properties:
+        bucket: { type: string, example: '2026-12-07 14:00' }
+        areaId: { type: string, nullable: true }
+        avgVisitors: { type: number, format: double }
+        avgCrowdIndex: { type: number, format: double }
+        maxCrowdIndex: { type: number, format: double }
+        aggregation:
+          type: string
+          enum: [AVG]
+          description: AVG 表示对时间桶内快照求平均，不是累计入园人数
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioRevision: { type: integer }
+
+    RouteRecommendRequest:
+      type: object
+      required: [startAreaId, attractionIds, preference, maxDuration]
+      properties:
+        startAreaId: { type: string, pattern: '^[0-9]+$' }
+        attractionIds:
+          type: array
+          minItems: 1
+          items: { type: string, pattern: '^[0-9]+$' }
+          description: 原始数组可超过 8 项；先按 ID 去重再校验 1—8 项，重复项通过 droppedDuplicateIds 返回；去重后超过 8 项返回 code=1001
+        preference: { $ref: '#/components/schemas/Preference' }
+        maxDuration:
+          type: integer
+          minimum: 30
+          maximum: 480
+          description: 仅含等待与步行，不含体验时长和返程
+
+    RouteStop:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        areaId: { type: string }
+        areaCode: { type: string }
+        areaName: { type: string }
+        sequence: { type: integer, minimum: 1 }
+        waitMinutes: { type: integer, nullable: true, description: 真实静态等待；未知时为 null，计算按 0 计入等待并写 degradationNotes }
+        crowdIndex: { type: number, format: double, nullable: true, description: 未知时为 null，dataQuality=UNKNOWN }
+        crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        crowdLevelIndex: { type: integer, nullable: true }
+        walkMinutesFromPrevious: { type: integer, minimum: 0 }
+        dataQuality: { $ref: '#/components/schemas/DataQuality' }
+
+    RoutePlan:
+      type: object
+      properties:
+        routeName: { type: string, example: 少排队推荐路线 }
+        appliedPreference: { $ref: '#/components/schemas/Preference' }
+        totalWaitMinutes: { type: integer, description: 真实分钟值 }
+        totalWalkMinutes: { type: integer, description: 真实分钟值 }
+        crowdCost: { type: number, format: double, minimum: 0, maximum: 1, description: 归一化拥挤成本 }
+        totalCost: { type: number, format: double, minimum: 0, maximum: 1, description: 归一化综合成本，保留两位小数 }
+        reason: { type: string, description: 由算法生成，非写死文案 }
+        budgetNote: { type: string, example: 预算仅含等待与步行，不含体验时长和返程 }
+        saveToken:
+          type: string
+          description: |
+            [工程补充] 后端 HMAC-SHA256 签名且有期限的保存凭据，携带推荐输入、场景/来源/版本与结果摘要。
+            保存时必须原样回传；凭据过期、被篡改或与提交值不一致时保存被拒绝。
+        attractions:
+          type: array
+          items: { $ref: '#/components/schemas/RouteStop' }
+        crowdExposureIndex:
+          type: number
+          format: double
+          description: '[工程补充] 原始拥挤暴露指数 W（0—100），已含高拥挤加成与封顶'
+        alpha: { type: number, format: double, description: '[工程补充] 本次使用的等待权重' }
+        beta: { type: number, format: double, description: '[工程补充] 本次使用的步行权重' }
+        gamma: { type: number, format: double, description: '[工程补充] 本次使用的拥挤权重' }
+        tNorm: { type: number, format: double, description: '[工程补充] 归一化等待分项 T/T_ref' }
+        dNorm: { type: number, format: double, description: '[工程补充] 归一化步行分项 D/D_ref' }
+        wNorm: { type: number, format: double, description: '[工程补充] 归一化拥挤分项 W/100' }
+        waitReferenceMinutes:
+          type: integer
+          description: '[工程补充] 同一候选集可达候选的最大等待分钟 T_ref，用于复核归一化'
+        walkReferenceMinutes:
+          type: integer
+          description: '[工程补充] 同一候选集可达候选的最大步行分钟 D_ref，用于复核归一化'
+        areaSequence:
+          type: array
+          description: '[工程补充] 起点到各项目途经的完整区域序列（含中间区域），用于复核 W'
+          items: { type: string }
+
+    AlgorithmDebug:
+      type: object
+      description: '[工程补充] 算法调试摘要；搜索被截断时如实标记，不称全局最优'
+      properties:
+        candidateLimit: { type: integer, example: 5000 }
+        expandedNodes: { type: integer }
+        evaluatedOrders: { type: integer }
+        feasibleCandidates: { type: integer }
+        minimumTotalMinutes: { type: integer, nullable: true, description: 最小可行等待+步行分钟，供无方案时说明 }
+        candidateLimitReached: { type: boolean }
+        nodeLimitReached: { type: boolean }
+        timeLimitReached: { type: boolean }
+        heuristicSeedEvaluated: { type: boolean, description: 是否计算过最近邻启发式序列 }
+        fallbackUsed: { type: boolean, description: 有界 DFS 无候选时是否采用启发式兜底（仅当可达且满足时长） }
+        deterministic: { type: boolean, description: 同一快照与版本下结果是否可复现；时间阀降级时为 false }
+        queryMillis: { type: integer, format: int64 }
+        searchMillis: { type: integer, format: int64 }
+        scoreMillis: { type: integer, format: int64 }
+        totalMillis: { type: integer, format: int64 }
+        serializationNote: { type: string }
+
+    RouteRecommendResult:
+      type: object
+      properties:
+        routes:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/RoutePlan' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        computedAt: { $ref: '#/components/schemas/DateTime' }
+        algorithmVersion: { type: string, example: route-v1 }
+        graphVersion: { type: string, example: park-graph-v1 }
+        candidateCount: { type: integer }
+        searchLimitReached: { type: boolean, description: 是否触达候选上限 }
+        degraded: { type: boolean }
+        degradationNotes:
+          type: array
+          items: { type: string }
+        droppedDuplicateIds:
+          type: array
+          items: { type: string }
+        deduplicated: { type: boolean, description: 三方案顺序一致时只返回一条 }
+        algorithmDebug: { $ref: '#/components/schemas/AlgorithmDebug' }
+
+    RouteSaveRequest:
+      type: object
+      required: [routeName, preference, startAreaId, maxDuration, computedAt, totalWaitMinutes, totalWalkMinutes, totalCost, attractions, saveToken]
+      properties:
+        routeName: { type: string, maxLength: 64 }
+        preference: { $ref: '#/components/schemas/Preference' }
+        startAreaId: { type: string, pattern: '^[0-9]+$' }
+        maxDuration: { type: integer, minimum: 30, maximum: 480 }
+        computedAt: { $ref: '#/components/schemas/DateTime' }
+        totalWaitMinutes: { type: integer, minimum: 0 }
+        totalWalkMinutes: { type: integer, minimum: 0 }
+        crowdCost: { type: number, format: double, minimum: 0, maximum: 1 }
+        totalCost: { type: number, format: double, minimum: 0, maximum: 1 }
+        saveToken:
+          type: string
+          description: |
+            [工程补充] 推荐接口返回的方案级签名凭据。后端重新校验签名、有效期与快照，
+            并逐项比对 totalWaitMinutes、totalWalkMinutes、totalCost 与项目顺序/等待/等级；
+            前端提交值不能替代算法结果。同一用户重复使用同一凭据返回同一记录。
+        attractions:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: object
+            required: [attractionId, sequence]
+            properties:
+              attractionId: { type: string, pattern: '^[0-9]+$' }
+              sequence: { type: integer, minimum: 1 }
+              waitMinutes: { type: integer, nullable: true }
+              crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+
+    RouteSaveResult:
+      type: object
+      properties:
+        id: { type: string }
+        savedAt: { $ref: '#/components/schemas/DateTime' }
+        existed: { type: boolean, description: true 表示同一用户与同一推荐凭据已保存过，本次未重复写入 }
+
+    SavedRouteDetail:
+      type: object
+      properties:
+        id: { type: string }
+        routeName: { type: string }
+        preference: { $ref: '#/components/schemas/Preference' }
+        startAreaId: { type: string }
+        maxDuration: { type: integer }
+        totalWaitMinutes: { type: integer }
+        totalWalkMinutes: { type: integer }
+        crowdCost: { type: number, format: double }
+        totalCost: { type: number, format: double }
+        computedAt: { $ref: '#/components/schemas/DateTime' }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+        scenarioId: { type: string, description: '[工程补充] 保存时场景' }
+        dataSource: { type: string, description: '[工程补充] 保存时数据来源' }
+        algorithmVersion: { type: string, description: '[工程补充] 保存时算法版本' }
+        graphVersion: { type: string, description: '[工程补充] 保存时路网版本' }
+        attractions:
+          type: array
+          items: { $ref: '#/components/schemas/SavedRouteStop' }
+
+    SavedRouteStop:
+      type: object
+      description: 历史快照中的单个项目；分钟与顺序来自保存时快照，available 表示当前可用性
+      properties:
+        id: { type: string }
+        name: { type: string, description: 保存时项目名称；项目逻辑删除后仍保留物理行与名称 }
+        areaId: { type: string, nullable: true }
+        areaCode: { type: string, nullable: true }
+        areaName: { type: string, nullable: true }
+        sequence: { type: integer }
+        waitMinutes: { type: integer, nullable: true }
+        crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        walkMinutesFromPrevious: { type: integer, nullable: true }
+        dataQuality: { type: string, enum: [KNOWN, UNKNOWN] }
+        available: { type: boolean, description: 项目与所属区域当前是否仍开放 }
+        unavailableReason: { type: string, nullable: true }
+
+    RouteHistoryItem:
+      type: object
+      properties:
+        id: { type: string }
+        routeName: { type: string }
+        preference: { $ref: '#/components/schemas/Preference' }
+        totalWaitMinutes: { type: integer }
+        totalWalkMinutes: { type: integer }
+        totalCost: { type: number, format: double }
+        startAreaId: { type: string }
+        maxDuration: { type: integer }
+        computedAt: { $ref: '#/components/schemas/DateTime' }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+        crowdCost: { type: number, format: double, description: '[工程补充]' }
+        scenarioId: { type: string, description: '[工程补充]' }
+        dataSource: { type: string, description: '[工程补充]' }
+        algorithmVersion: { type: string, description: '[工程补充]' }
+        graphVersion: { type: string, description: '[工程补充]' }
+
+    FavoriteItem:
+      type: object
+      properties:
+        id: { type: string }
+        attractionId: { type: string }
+        attractionName: { type: string }
+        imageUrl: { type: string }
+        areaName: { type: string }
+        waitMinutes: { type: integer, nullable: true }
+        crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        crowdLevelIndex: { type: integer, nullable: true, description: '[工程补充] 当前拥挤指数，0—100' }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+
+    FeedbackRequest:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, minLength: 5, maxLength: 500 }
+        contact: { type: string, maxLength: 64 }
+
+    FeedbackResult:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: integer, enum: [0, 1], description: 0 待处理 / 1 已处理 }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+
+    AdminLoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, maxLength: 64 }
+        password: { type: string, minLength: 6, maxLength: 64 }
+
+    AdminSession:
+      type: object
+      properties:
+        adminId: { type: string }
+        username: { type: string }
+        role: { type: string, enum: [ADMIN, ADMIN_MANAGE] }
+        token: { type: string }
+        tokenType: { type: string, example: Bearer }
+        expiresIn: { type: integer }
+
+    DashboardKpi:
+      type: object
+      description: 驾驶舱 KPI。总数与均值均为当前场景快照口径，见 docs/metrics-dictionary.md。
+      properties:
+        totalVisitors:
+          type: integer
+          nullable: true
+          description: 当前场景的区域人数合计；仅开放区域覆盖完整且快照时间一致时有值
+        totalVisitorsLabel:
+          type: string
+          example: 当前场景的区域人数合计
+          description: '[工程补充] 展示名称，不得改写成“今日入园人数”'
+        avgCrowdIndex: { type: number, format: double, nullable: true }
+        crowdedAreaCount: { type: integer, description: 等级指数 ≥61 的已覆盖开放区域数 }
+        openAttractionCount: { type: integer, description: status=1 且未删除的项目数 }
+        avgWaitMinutes:
+          type: number
+          format: double
+          nullable: true
+          description: 开放项目中有等待记录项目的等待分钟均值；无记录时为 null
+        activeWarningCount:
+          type: integer
+          description: 当前场景/来源下未恢复的有效预警数（含人工确认后仍超限）
+        todayWarningCount:
+          type: integer
+          description: '[工程补充] 当前场景/来源下 triggerTime 落在 Asia/Shanghai 当日的预警数'
+        todayVisitors:
+          type: integer
+          nullable: true
+          description: 首版无入园事件数据，固定为 null，界面显示“暂无数据”
+
+    Dashboard:
+      type: object
+      description: 管理端驾驶舱。全部指标来自当前场景/来源的批量查询，不做累计入园推导。
+      properties:
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioRevision: { type: integer, description: '[工程补充] 当前场景配置修订号' }
+        computedAt: { $ref: '#/components/schemas/DateTime' }
+        scope:
+          type: string
+          enum: [CURRENT_SCENARIO_OPEN_AREAS]
+          description: '[工程补充] 统计范围：当前场景/来源下的开放区域与开放项目'
+        snapshotTime: { $ref: '#/components/schemas/DateTime' }
+        missingAreas:
+          type: array
+          description: '[工程补充] 当前场景/来源下无有效记录的开放区域编码'
+          items: { type: string }
+        kpi: { $ref: '#/components/schemas/DashboardKpi' }
+        crowdDistribution:
+          type: object
+          description: '[工程补充] 开放区域按客流等级的数量分布'
+          properties:
+            smooth: { type: integer }
+            moderate: { type: integer }
+            crowded: { type: integer }
+            highlyCrowded: { type: integer }
+            unknown: { type: integer, description: 无当前记录的开放区域数 }
+        areaRanking:
+          type: array
+          description: 有当前记录的开放区域，按 visitorCount 降序
+          items:
+            type: object
+            properties:
+              areaId: { type: string }
+              areaName: { type: string }
+              visitorCount: { type: integer }
+              crowdIndex: { type: number, format: double }
+              crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        waitRanking:
+          type: array
+          description: 开放项目中有等待记录的项目，按等待时间降序，最多 10 条
+          items:
+            type: object
+            properties:
+              attractionId: { type: string }
+              name: { type: string }
+              waitMinutes: { type: integer, nullable: true }
+        crowdTrend:
+          type: array
+          description: Asia/Shanghai 当日按小时分桶的快照平均趋势，无数据的桶省略，不补 0
+          items: { $ref: '#/components/schemas/CrowdTrendPoint' }
+        warningSummary:
+          type: object
+          properties:
+            unhandled: { type: integer, description: 有效预警中 status=0 的数量 }
+            yellow: { type: integer }
+            red: { type: integer }
+        warnings:
+          type: array
+          description: '[工程补充] 当前场景/来源下未恢复的有效预警列表，最多 10 条'
+          items: { $ref: '#/components/schemas/Warning' }
+        notes:
+          type: array
+          items: { type: string }
+
+    Warning:
+      type: object
+      properties:
+        id: { type: string }
+        areaId: { type: string }
+        areaCode: { type: string }
+        areaName: { type: string }
+        level: { type: string, enum: [YELLOW, RED] }
+        crowdIndex: { type: number, format: double }
+        status: { type: integer, enum: [0, 1], description: 0 未处理 / 1 已处理 }
+        triggerTime: { $ref: '#/components/schemas/DateTime' }
+        lastOverTime: { $ref: '#/components/schemas/DateTime' }
+        handledBy: { type: string, nullable: true }
+        handledTime:
+          allOf:
+            - $ref: '#/components/schemas/DateTime'
+          description: 未处理时为 null
+        handleReason: { type: string, nullable: true }
+        notice: { type: string, nullable: true }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+
+    WarningHandleRequest:
+      type: object
+      required: [action, handleReason]
+      properties:
+        action: { type: string, enum: [HANDLE, CLOSE] }
+        handleReason: { type: string, minLength: 2, maxLength: 255 }
+        publishNotice: { type: boolean, default: false }
+        noticeTitle: { type: string, maxLength: 128 }
+        noticeContent: { type: string, maxLength: 1000 }
+
+    ScenarioState:
+      type: object
+      properties:
+        currentScenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        currentDataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioRevision: { type: integer }
+        updatedAt: { $ref: '#/components/schemas/DateTime' }
+        availableScenarios:
+          type: array
+          items:
+            type: object
+            properties:
+              scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+              name: { type: string }
+              description: { type: string }
+              dataSource: { $ref: '#/components/schemas/DataSource' }
+              recordCount: { type: integer }
+              ready: { type: boolean }
+
+    ScenarioSwitchRequest:
+      type: object
+      required: [scenarioId, dataSource]
+      properties:
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+
+    ThresholdConfig:
+      type: object
+      properties:
+        warning:
+          type: object
+          properties:
+            yellow: { type: integer, example: 61 }
+            red: { type: integer, example: 80 }
+        colorBands:
+          type: array
+          readOnly: true
+          items:
+            type: object
+            properties:
+              level: { $ref: '#/components/schemas/CrowdLevel' }
+              minIndex: { type: integer }
+              maxIndex: { type: integer }
+              color: { type: string }
+        updatedAt: { $ref: '#/components/schemas/DateTime' }
+        note: { type: string, example: 预警阈值与热力颜色分级独立配置 }
+
+    ThresholdUpdateRequest:
+      type: object
+      required: [yellow, red]
+      properties:
+        yellow: { type: integer, minimum: 1, maximum: 99 }
+        red: { type: integer, minimum: 2, maximum: 100 }
+
+    NoticeUpsertRequest:
+      type: object
+      required: [title, content, status]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 128 }
+        content: { type: string, minLength: 1, maxLength: 2000 }
+        status: { type: integer, enum: [0, 1], description: 0 草稿 / 1 发布 }
+
+    MapConfigUpdateRequest:
+      type: object
+      required: [version, backgroundUrl, width, height, areas, attractions]
+      properties:
+        version: { type: string, maxLength: 32, description: 加载时的版本号，保存时校验，成功后递增 }
+        backgroundUrl:
+          type: string
+          maxLength: 255
+          description: 仅允许 /assets/ 下 png、jpg、jpeg、webp 受控资源路径；不接受外部 URL、绝对路径或任意文件路径。
+        width: { type: integer, minimum: 1 }
+        height: { type: integer, minimum: 1 }
+        areas:
+          type: array
+          items:
+            type: object
+            required: [areaId, x, y]
+            properties:
+              areaId: { type: string, pattern: '^[0-9]+$' }
+              x: { type: number, format: double }
+              y: { type: number, format: double }
+              width: { type: number, format: double }
+              height: { type: number, format: double }
+        attractions:
+          type: array
+          items:
+            type: object
+            required: [attractionId, x, y]
+            properties:
+              attractionId: { type: string, pattern: '^[0-9]+$' }
+              x: { type: number, format: double }
+              y: { type: number, format: double }
+              markerIcon: { type: string }
+
+    AdminAccount:
+      type: object
+      properties:
+        id: { type: string }
+        username: { type: string }
+        role: { type: string, enum: [ADMIN, ADMIN_MANAGE] }
+        status: { type: integer, enum: [0, 1] }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+
+    AdminUpsertRequest:
+      type: object
+      required: [username, role, status]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 64 }
+        password: { type: string, minLength: 6, maxLength: 64, description: 新增必填；修改时为空表示不改 }
+        role: { type: string, enum: [ADMIN, ADMIN_MANAGE] }
+        status: { type: integer, enum: [0, 1] }
+
+    AdminArea:
+      allOf:
+        - $ref: '#/components/schemas/Area'
+        - type: object
+          properties:
+            createTime: { $ref: '#/components/schemas/DateTime' }
+            updateTime: { $ref: '#/components/schemas/DateTime' }
+
+    AdminAreaUpsertRequest:
+      type: object
+      required: [areaCode, areaName, capacity, isOpen]
+      properties:
+        areaCode: { type: string, pattern: '^R[0-9]{2}$' }
+        areaName: { type: string, maxLength: 64 }
+        centerX: { type: number, format: double }
+        centerY: { type: number, format: double }
+        capacity: { type: integer, minimum: 1, maximum: 100000 }
+        isOpen: { type: integer, enum: [0, 1] }
+        description: { type: string, maxLength: 255 }
+
+    AdminAttraction:
+      allOf:
+        - $ref: '#/components/schemas/Attraction'
+        - type: object
+          properties:
+            description: { type: string }
+            createTime: { $ref: '#/components/schemas/DateTime' }
+            updateTime: { $ref: '#/components/schemas/DateTime' }
+
+    AdminAttractionUpsertRequest:
+      type: object
+      required: [areaId, name, status, sortWeight]
+      properties:
+        areaId: { type: string, pattern: '^[0-9]+$' }
+        name: { type: string, maxLength: 64 }
+        category: { type: string, maxLength: 32 }
+        imageUrl: { type: string, maxLength: 255 }
+        description: { type: string, maxLength: 2000 }
+        posX: { type: number, format: double }
+        posY: { type: number, format: double }
+        status: { type: integer, enum: [0, 1] }
+        sortWeight: { type: integer, minimum: 0, maximum: 1000 }
+
+    CrowdReportRequest:
+      type: object
+      required: [areaId, visitorCount, dataSource]
+      properties:
+        areaId: { type: string, pattern: '^[0-9]+$' }
+        visitorCount: { type: integer, minimum: 0, maximum: 1000000 }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+
+    CrowdReportResult:
+      type: object
+      properties:
+        recordId: { type: string }
+        areaId: { type: string }
+        visitorCount: { type: integer }
+        crowdIndex: { type: number, format: double }
+        crowdLevelIndex: { type: integer }
+        crowdLevel: { $ref: '#/components/schemas/CrowdLevel' }
+        warningCreated: { type: boolean }
+        warning:
+          allOf:
+            - $ref: '#/components/schemas/Warning'
+          description: 本次触发的预警；未触发或历史补录时为 null
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioRevision: { type: integer }
+        backfill:
+          type: boolean
+          description: true 表示补录时间早于已有最新记录，不改变当前值、不参与预警判定
+
+    QueueRecord:
+      type: object
+      properties:
+        id: { type: string }
+        attractionId: { type: string }
+        attractionName: { type: string }
+        waitingMinutes: { type: integer, minimum: 0 }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        scenarioRevision: { type: integer }
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+        createdBy: { type: string }
+        backfill:
+          type: boolean
+          description: 仅创建排队记录时返回；true 表示补录时间早于已有最新记录，不改变当前值
+
+    QueueReportRequest:
+      type: object
+      required: [attractionId, waitingMinutes, dataSource]
+      properties:
+        attractionId: { type: string, pattern: '^[0-9]+$' }
+        waitingMinutes: { type: integer, minimum: 0, maximum: 600 }
+        dataSource: { $ref: '#/components/schemas/DataSource' }
+        scenarioId: { $ref: '#/components/schemas/ScenarioId' }
+        recordTime: { $ref: '#/components/schemas/DateTime' }
+
+    OperationLog:
+      type: object
+      properties:
+        id: { type: string }
+        adminId: { type: string }
+        adminUsername: { type: string }
+        operation: { type: string, example: CROWD_CREATE }
+        targetType: { type: string, example: crowd_data }
+        targetId: { type: string }
+        result: { type: string, enum: [SUCCESS, FAILURE] }
+        ip: { type: string }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+
+    AreaComparisonItem:
+      type: object
+      properties:
+        areaId: { type: string }
+        areaName: { type: string }
+        avgVisitors: { type: number, format: double }
+        maxVisitors: { type: integer }
+        avgCrowdIndex: { type: number, format: double }
+        maxCrowdIndex: { type: number, format: double }
+        crowdedRecordCount: { type: integer }
+
+  examples:
+    RecommendOk:
+      summary: 正常返回（三方案不同）
+      value:
+        code: 200
+        message: success
+        data:
+          routes:
+            - routeName: 综合体验推荐路线
+              appliedPreference: BALANCED
+              totalWaitMinutes: 35
+              totalWalkMinutes: 11
+              crowdCost: 0.42
+              totalCost: 0.51
+              reason: 按综合体验权重，等待、步行与拥挤暴露的加权成本最低
+              budgetNote: 预算仅含等待与步行，不含体验时长和返程
+              crowdExposureIndex: 48.0
+              alpha: 0.4
+              beta: 0.3
+              gamma: 0.3
+              tNorm: 1.0
+              dNorm: 0.65
+              wNorm: 0.48
+              waitReferenceMinutes: 35
+              walkReferenceMinutes: 17
+              areaSequence: [R01, R04, R02]
+              attractions:
+                - id: '102'
+                  name: 冰雕观赏区
+                  areaId: '4'
+                  areaCode: R04
+                  areaName: 冰雕观赏区
+                  sequence: 1
+                  waitMinutes: 10
+                  crowdIndex: 30.0
+                  crowdLevel: SMOOTH
+                  crowdLevelIndex: 30
+                  walkMinutesFromPrevious: 5
+                  dataQuality: KNOWN
+                - id: '101'
+                  name: 冰雪滑梯
+                  areaId: '2'
+                  areaCode: R02
+                  areaName: 冰雪娱乐区
+                  sequence: 2
+                  waitMinutes: 25
+                  crowdIndex: 62.0
+                  crowdLevel: CROWDED
+                  crowdLevelIndex: 62
+                  walkMinutesFromPrevious: 6
+                  dataQuality: KNOWN
+            - routeName: 少排队推荐路线
+              appliedPreference: LESS_QUEUE
+              totalWaitMinutes: 35
+              totalWalkMinutes: 17
+              crowdCost: 0.55
+              totalCost: 0.47
+              reason: 按少排队权重重排；等待总和与顺序无关，差异来自步行与拥挤暴露的加权
+              budgetNote: 预算仅含等待与步行，不含体验时长和返程
+              crowdExposureIndex: 55.0
+              alpha: 0.6
+              beta: 0.1
+              gamma: 0.3
+              tNorm: 1.0
+              dNorm: 1.0
+              wNorm: 0.55
+              waitReferenceMinutes: 35
+              walkReferenceMinutes: 17
+              areaSequence: [R01, R02, R04]
+              attractions:
+                - id: '101'
+                  name: 冰雪滑梯
+                  areaId: '2'
+                  areaCode: R02
+                  areaName: 冰雪娱乐区
+                  sequence: 1
+                  waitMinutes: 25
+                  crowdIndex: 62.0
+                  crowdLevel: CROWDED
+                  crowdLevelIndex: 62
+                  walkMinutesFromPrevious: 3
+                  dataQuality: KNOWN
+                - id: '102'
+                  name: 冰雕观赏区
+                  areaId: '4'
+                  areaCode: R04
+                  areaName: 冰雕观赏区
+                  sequence: 2
+                  waitMinutes: 10
+                  crowdIndex: 30.0
+                  crowdLevel: SMOOTH
+                  crowdLevelIndex: 30
+                  walkMinutesFromPrevious: 14
+                  dataQuality: KNOWN
+          dataSource: MOCK
+          scenarioId: WEEKEND_PEAK
+          computedAt: '2026-12-07 14:30:00'
+          algorithmVersion: route-v1
+          graphVersion: park-graph-v1
+          candidateCount: 2
+          searchLimitReached: false
+          degraded: false
+          degradationNotes: []
+          droppedDuplicateIds: []
+          deduplicated: false
+          algorithmDebug:
+            candidateLimit: 5000
+            expandedNodes: 5
+            evaluatedOrders: 2
+            feasibleCandidates: 2
+            minimumTotalMinutes: 46
+            candidateLimitReached: false
+            nodeLimitReached: false
+            timeLimitReached: false
+            heuristicSeedEvaluated: true
+            fallbackUsed: false
+            deterministic: true
+            queryMillis: 12
+            searchMillis: 1
+            scoreMillis: 1
+            totalMillis: 15
+            serializationNote: 序列化耗时由访问日志单独记录
+        timestamp: 1796625000000
+    RecommendNoRoute:
+      summary: 无可行路线（HTTP 200，code=1002）
+      value:
+        code: 1002
+        message: 当前时长内无法完成所选项目，请调整时长或减少项目
+        data:
+          routes: []
+          dataSource: MOCK
+          scenarioId: NORMAL
+          computedAt: '2026-12-07 14:30:00'
+          algorithmVersion: route-v1
+          graphVersion: park-graph-v1
+          candidateCount: 0
+          searchLimitReached: false
+          degraded: false
+          degradationNotes:
+            - 最短可行耗时 37 分钟，超过预算 30 分钟
+          droppedDuplicateIds: []
+          deduplicated: false
+          algorithmDebug:
+            candidateLimit: 5000
+            expandedNodes: 2
+            evaluatedOrders: 2
+            feasibleCandidates: 0
+            minimumTotalMinutes: 37
+            candidateLimitReached: false
+            nodeLimitReached: false
+            timeLimitReached: false
+            heuristicSeedEvaluated: true
+            fallbackUsed: false
+            deterministic: true
+            queryMillis: 10
+            searchMillis: 1
+            scoreMillis: 0
+            totalMillis: 12
+            serializationNote: 序列化耗时由访问日志单独记录
+        timestamp: 1796625000000

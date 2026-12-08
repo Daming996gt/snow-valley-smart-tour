@@ -1,0 +1,47 @@
+<view class="card {{selected ? 'card--selected' : ''}}" bindtap="onTap">
+  <view class="card__media">
+    <image
+      wx:if="{{attraction.imageUrl && !coverFailed}}"
+      class="card__image"
+      src="{{attraction.imageUrl}}"
+      mode="aspectFill"
+      binderror="onCoverError"
+    />
+    <view wx:else class="card__image card__image--fallback">
+      <text>图片暂不可用</text>
+    </view>
+  </view>
+
+  <view class="card__body">
+    <view class="card__head">
+      <text class="card__name">{{attraction.name || '未命名项目'}}</text>
+      <text wx:if="{{attraction.status == 0}}" class="card__badge">已关闭</text>
+    </view>
+    <view class="card__meta">
+      <text>{{attraction.areaName || '区域未知'}}</text>
+      <text wx:if="{{attraction.category}}"> · {{attraction.category}}</text>
+    </view>
+    <view class="card__status">
+      <crowd-level
+        index="{{attraction.crowdIndex}}"
+        level="{{attraction.crowdLevel}}"
+        dataQuality="{{attraction.dataQuality}}"
+        compact="{{true}}"
+      />
+      <wait-time
+        minutes="{{attraction.waitMinutes}}"
+        dataQuality="{{attraction.dataQuality}}"
+        recordTime="{{attraction.recordTime}}"
+        showTime="{{false}}"
+      />
+    </view>
+    <view wx:if="{{showPlanAction}}" class="card__plan">
+      <text
+        class="card__plan-btn {{attraction.status == 0 ? 'card__plan-btn--disabled' : (inPlan ? 'card__plan-btn--active' : '')}}"
+        catchtap="onPlanTap"
+      >{{attraction.status == 0 ? '已关闭，不可加入' : (inPlan ? '已加入计划' : '加入计划')}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{showArrow}}" class="card__arrow">›</view>
+</view>

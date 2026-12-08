@@ -1,0 +1,4 @@
+<view class="crowd crowd--{{tone}} {{compact ? 'crowd--compact' : ''}}">
+  <text class="crowd__label">{{label}}</text>
+  <text wx:if="{{value !== '--'}}" class="crowd__value">指数 {{value}}</text>
+</view>

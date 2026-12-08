@@ -1,0 +1,82 @@
+<view class="container safe-bottom history-page">
+  <view class="page-title">历史路线</view>
+  <view class="page-desc">按保存时快照展示，不随当前排队与客流自动重算；查询必须带时间范围。</view>
+
+  <view class="card filter-card">
+    <view class="filter-row">
+      <view class="filter-item">
+        <text class="filter-label">开始日期</text>
+        <picker mode="date" value="{{startDate}}" start="2024-01-01" end="{{maxDate}}" bindchange="onStartChange">
+          <view class="picker-value">{{startDate || '请选择'}}</view>
+        </picker>
+      </view>
+      <view class="filter-item">
+        <text class="filter-label">结束日期</text>
+        <picker mode="date" value="{{endDate}}" start="2024-01-01" end="{{maxDate}}" bindchange="onEndChange">
+          <view class="picker-value">{{endDate || '请选择'}}</view>
+        </picker>
+      </view>
+    </view>
+    <view wx:if="{{rangeError}}" class="filter-error">{{rangeError}}</view>
+    <view class="filter-actions">
+      <button class="btn btn--primary filter-btn" bindtap="onQuery">查询</button>
+      <button class="btn btn--ghost filter-btn" bindtap="onRecentWeek">最近 7 天</button>
+    </view>
+    <view class="filter-note">后端按 computedAt 过滤，跨度不超过 31 天；默认展示最近 7 天。</view>
+  </view>
+
+  <loading wx:if="{{loading && !items.length}}" visible="{{true}}" text="正在加载历史路线" />
+
+  <error-state
+    wx:elif="{{error && !items.length}}"
+    message="{{error}}"
+    bind:retry="onRetry"
+  />
+
+  <empty-state
+    wx:elif="{{!loading && !error && !items.length}}"
+    title="该时间范围内没有保存的路线"
+    description="在推荐结果页打开方案并点击保存后，这里会记录当时的完整快照。"
+    actionText="前往智能路线"
+    bind:action="goRoute"
+  />
+
+  <block wx:else>
+    <view class="history-meta">共 {{total}} 条历史路线</view>
+    <view class="history-list">
+      <view
+        wx:for="{{items}}"
+        wx:key="id"
+        class="card history-card"
+        data-id="{{item.id}}"
+        bindtap="onItemTap"
+      >
+        <view class="history-head">
+          <text class="history-name">{{item.routeName}}</text>
+          <text class="history-pref">{{item.preferenceLabel}}</text>
+        </view>
+        <view class="history-metrics">
+          <text>等待 {{item.waitText}}</text>
+          <text>步行 {{item.walkText}}</text>
+          <text>评分 {{item.costText}}</text>
+        </view>
+        <view class="history-sub">{{item.startAreaText}} 出发 · 预算 {{item.maxDuration}} 分钟 · {{item.scenarioText}}</view>
+        <view class="history-foot">
+          <text>快照 {{item.computedAtText}}</text>
+          <text>保存 {{item.createdAtText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{error}}" class="inline-error">{{error}} <text class="inline-error__retry" bindtap="onRetry">重试</text></view>
+
+    <button
+      wx:if="{{hasMore}}"
+      class="btn btn--ghost btn--block load-more"
+      loading="{{loadingMore}}"
+      disabled="{{loadingMore}}"
+      bindtap="onLoadMore"
+    >{{loadingMore ? '正在加载…' : '加载更多'}}</button>
+    <view wx:elif="{{items.length}}" class="list-end">已加载全部历史</view>
+  </block>
+</view>

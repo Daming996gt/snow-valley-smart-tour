@@ -1,0 +1,65 @@
+<view class="container safe-bottom feedback-page">
+  <view class="page-title">意见反馈</view>
+  <view class="page-desc">反馈会以当前匿名游客身份提交，正文需 5—500 字；请勿填写密码等敏感信息。</view>
+
+  <block wx:if="{{result}}">
+    <view class="card success-card">
+      <view class="success-title">反馈已提交</view>
+      <view class="row"><text class="row__label">反馈编号</text><text class="row__value">{{result.id}}</text></view>
+      <view class="row"><text class="row__label">处理状态</text><text class="row__value">{{result.status === 0 ? '待处理' : '已处理'}}</text></view>
+      <view class="row"><text class="row__label">提交时间</text><text class="row__value">{{result.createdAt || '--'}}</text></view>
+      <view class="success-note">页面不回显反馈正文；如需补充，可再提交一条。</view>
+      <button class="btn btn--primary btn--block" bindtap="onAgain">再提一条</button>
+      <button class="btn btn--ghost btn--block" bindtap="goUser">返回我的</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="card">
+      <view class="form-head">
+        <text class="section-title">反馈内容</text>
+        <text class="counter {{contentLength > maxLength ? 'counter--over' : ''}}">{{contentLength}} / {{maxLength}}</text>
+      </view>
+      <textarea
+        class="feedback-textarea"
+        value="{{content}}"
+        maxlength="{{maxLength}}"
+        placeholder="请描述使用中遇到的问题或建议（至少 5 个字）"
+        placeholder-class="placeholder"
+        bindinput="onInputContent"
+        auto-height="{{false}}"
+      />
+      <view class="form-hint">提交前会去除控制字符并去除首尾空格；仅保存正文与可选联系方式。</view>
+
+      <view class="form-head contact-head">
+        <text class="section-title">联系方式（选填）</text>
+        <text class="counter">{{contact.length}} / {{maxContact}}</text>
+      </view>
+      <input
+        class="feedback-input"
+        value="{{contact}}"
+        maxlength="{{maxContact}}"
+        placeholder="邮箱、手机号或其他联系方式"
+        placeholder-class="placeholder"
+        bindinput="onInputContact"
+      />
+
+      <view wx:if="{{formError}}" class="form-error">{{formError}}</view>
+      <view wx:if="{{error}}" class="form-error">{{error}}</view>
+
+      <button
+        class="btn btn--primary btn--block submit-btn"
+        loading="{{submitting}}"
+        disabled="{{submitting}}"
+        bindtap="onSubmit"
+      >{{submitting ? '正在提交…' : '提交反馈'}}</button>
+    </view>
+
+    <view class="card note-card">
+      <view class="section-title">提交说明</view>
+      <view class="note-line">· 反馈与游客身份绑定；清除本地会话后，新身份不会看到旧身份的操作结果。</view>
+      <view class="note-line">· 正文在页面中按纯文本展示，不使用富文本渲染；提交失败会保留当前内容以便重试。</view>
+      <view class="note-line">· 演示环境不承诺人工回复时效，仅用于验证提交流程与数据存储。</view>
+    </view>
+  </block>
+</view>

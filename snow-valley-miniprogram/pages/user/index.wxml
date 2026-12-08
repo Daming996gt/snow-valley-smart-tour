@@ -1,0 +1,74 @@
+<view class="container safe-bottom user-page">
+  <view class="page-title">我的</view>
+  <view class="page-desc">游客身份、收藏、历史路线与意见反馈的统一入口。所有私有数据由后端按令牌隔离。</view>
+
+  <view class="card identity-card">
+    <view class="identity-head">
+      <view class="identity-main">
+        <view class="section-title">演示匿名游客身份</view>
+        <view class="section-desc">{{sessionText}}</view>
+      </view>
+      <text class="badge {{sessionReady ? 'badge--ok' : 'badge--idle'}}">{{sessionReady ? '已连接' : '未连接'}}</text>
+    </view>
+
+    <view wx:if="{{session}}" class="divider"></view>
+    <view wx:if="{{session}}" class="row">
+      <text class="row__label">游客 ID</text>
+      <text class="row__value">{{session.id || '--'}}</text>
+    </view>
+    <view wx:if="{{session}}" class="row">
+      <text class="row__label">昵称</text>
+      <text class="row__value">{{session.nickname || '游客'}}</text>
+    </view>
+    <view wx:if="{{session}}" class="row">
+      <text class="row__label">创建时间</text>
+      <text class="row__value">{{session.createdAt || '--'}}</text>
+    </view>
+    <view class="identity-note">
+      本演示不接入微信登录，后端为每台设备签发匿名游客令牌；令牌只保存在本机，
+      收藏、历史路线与反馈均按该身份隔离。
+    </view>
+
+    <loading visible="{{loading}}" text="正在恢复游客身份" />
+    <error-state wx:if="{{error}}" message="{{error}}" bind:retry="restoreSession" />
+
+    <view class="actions">
+      <button class="btn btn--primary" bindtap="restoreSession" loading="{{loading}}">
+        {{sessionReady ? '重新校验身份' : '恢复游客身份'}}
+      </button>
+      <button class="btn btn--danger" bindtap="clearSession">清除本地会话</button>
+    </view>
+  </view>
+
+  <view class="grid">
+    <view class="link-card" data-url="/pages/favorite/list" bindtap="onNavigate">
+      <view class="link-card__code">P10</view>
+      <view class="link-card__title">我的收藏</view>
+      <view class="link-card__desc">查看已收藏项目、当前等待与拥挤等级</view>
+    </view>
+    <view class="link-card" data-url="/pages/route/history" bindtap="onNavigate">
+      <view class="link-card__code">P11</view>
+      <view class="link-card__title">历史路线</view>
+      <view class="link-card__desc">按时间范围查看已保存的路线快照</view>
+    </view>
+    <view class="link-card" data-url="/pages/feedback/index" bindtap="onNavigate">
+      <view class="link-card__code">P12</view>
+      <view class="link-card__title">意见反馈</view>
+      <view class="link-card__desc">向园区提交使用意见与联系方式</view>
+    </view>
+    <view class="link-card" data-url="/pages/route/select" data-tab="1" bindtap="onNavigate">
+      <view class="link-card__code">P05</view>
+      <view class="link-card__title">智能路线</view>
+      <view class="link-card__desc">生成并保存新的推荐路线快照</view>
+    </view>
+  </view>
+
+  <view class="card usage-card">
+    <view class="section-title">使用说明</view>
+    <view class="usage-line">· 收藏与取消收藏以游客身份保存；重复收藏不会产生重复记录，取消后再次收藏会恢复原记录。</view>
+    <view class="usage-line">· 历史路线只接受带时间范围的查询，默认展示最近 7 天；保存的是当时快照，不会随之后的数据自动重算。</view>
+    <view class="usage-line">· 保存后的详情会标注项目当前是否仍开放；已关闭或已删除的项目保留保存时的名称，仅提示不可用。</view>
+    <view class="usage-line">· 清除本地会话后，本机将以新的匿名游客身份进入，原身份的收藏与历史不会混入新身份。</view>
+    <view class="usage-line">· 数据来源与场景在各页面显式展示；演示数据仅用于功能验证，不作为真实运营数据。</view>
+  </view>
+</view>

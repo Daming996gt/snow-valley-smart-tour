@@ -1,0 +1,456 @@
+{
+  "_meta": {
+    "step": "07",
+    "date": "2026-12-07",
+    "baseUrl": "http://localhost:8080/api/v1",
+    "conventions": {
+      "envelope": ["code", "message", "data", "timestamp"],
+      "bigintAsString": true,
+      "businessTimeFormat": "yyyy-MM-dd HH:mm:ss",
+      "pageResultFields": ["total", "list", "pageNum", "pageSize", "pages"]
+    },
+    "notes": [
+      "示例基于 data.sql 的 NORMAL / MOCK 初始数据；若已切换场景，scenarioId 会变化。",
+      "步骤 07 未实现客流与排队填报，visitorCount、waitMinutes 等动态字段返回 null，dataQuality 统一为 UNKNOWN。",
+      "地图坐标与画布均为原创示意图，不是真实测绘；画布为 1200 x 900。",
+      "列表示例为截取，实际返回全部未删除记录。",
+      "area_code 唯一键包含逻辑删除行，已删除区域的编码暂不复用。"
+    ]
+  },
+
+  "parkInfo": {
+    "request": {
+      "method": "GET",
+      "path": "/park/info"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "1",
+        "parkName": "雪谷智游冰雪主题园区",
+        "description": "原型演示园区，区域划分、容量与坐标均为演示假设。",
+        "coverUrl": "/assets/park-cover.png",
+        "openStatus": 1,
+        "currentScenarioId": "NORMAL",
+        "currentDataSource": "MOCK",
+        "mapConfigVersion": "map-v1",
+        "scenarioRevision": 1
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "parkMap": {
+    "request": {
+      "method": "GET",
+      "path": "/park/map"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "version": "map-v1",
+        "backgroundUrl": "/assets/park-map.png",
+        "width": 1200,
+        "height": 900,
+        "isAssumption": true,
+        "updatedAt": "2026-12-07 10:00:00",
+        "areas": [
+          { "areaId": "1", "areaCode": "R01", "x": 80, "y": 700, "width": 180, "height": 140 },
+          { "areaId": "2", "areaCode": "R02", "x": 300, "y": 420, "width": 220, "height": 180 }
+        ],
+        "attractions": [
+          { "attractionId": "103", "x": 380, "y": 500, "markerIcon": "default" },
+          { "attractionId": "104", "x": 440, "y": 540, "markerIcon": "default" }
+        ]
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "areaList": {
+    "request": {
+      "method": "GET",
+      "path": "/areas?scenarioId=NORMAL"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": [
+        {
+          "id": "1",
+          "areaCode": "R01",
+          "areaName": "园区入口区",
+          "centerX": 170.0,
+          "centerY": 770.0,
+          "capacity": 200,
+          "isOpen": 1,
+          "description": "入口、游客服务与文创点",
+          "visitorCount": null,
+          "crowdIndex": null,
+          "crowdLevelIndex": null,
+          "crowdLevel": null,
+          "dataQuality": "UNKNOWN",
+          "dataSource": "MOCK",
+          "scenarioId": "NORMAL",
+          "recordTime": null
+        },
+        {
+          "id": "2",
+          "areaCode": "R02",
+          "areaName": "冰雪娱乐区",
+          "centerX": 410.0,
+          "centerY": 510.0,
+          "capacity": 200,
+          "isOpen": 1,
+          "description": "雪圈、滑梯等娱乐项目",
+          "visitorCount": null,
+          "crowdIndex": null,
+          "crowdLevelIndex": null,
+          "crowdLevel": null,
+          "dataQuality": "UNKNOWN",
+          "dataSource": "MOCK",
+          "scenarioId": "NORMAL",
+          "recordTime": null
+        }
+      ],
+      "timestamp": 1796625000000
+    }
+  },
+
+  "areaDetail": {
+    "request": {
+      "method": "GET",
+      "path": "/areas/2"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "2",
+        "areaCode": "R02",
+        "areaName": "冰雪娱乐区",
+        "centerX": 410.0,
+        "centerY": 510.0,
+        "capacity": 200,
+        "isOpen": 1,
+        "description": "雪圈、滑梯等娱乐项目",
+        "visitorCount": null,
+        "crowdIndex": null,
+        "crowdLevelIndex": null,
+        "crowdLevel": null,
+        "dataQuality": "UNKNOWN",
+        "dataSource": "MOCK",
+        "scenarioId": "NORMAL",
+        "recordTime": null,
+        "attractions": [
+          {
+            "id": "103",
+            "areaId": "2",
+            "areaCode": "R02",
+            "areaName": "冰雪娱乐区",
+            "name": "冰雪滑梯",
+            "category": "冰雪娱乐",
+            "imageUrl": "/assets/attractions/103.png",
+            "posX": 380.0,
+            "posY": 500.0,
+            "status": 1,
+            "sortWeight": 100,
+            "waitMinutes": null,
+            "crowdLevel": null,
+            "crowdIndex": null,
+            "isFavorite": false,
+            "dataQuality": "UNKNOWN",
+            "dataSource": "MOCK",
+            "recordTime": null
+          }
+        ]
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "attractionPage": {
+    "request": {
+      "method": "GET",
+      "path": "/attractions?areaId=2&pageNum=1&pageSize=10&sortBy=sort_weight&order=desc"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "total": 2,
+        "list": [
+          {
+            "id": "103",
+            "areaId": "2",
+            "areaCode": "R02",
+            "areaName": "冰雪娱乐区",
+            "name": "冰雪滑梯",
+            "category": "冰雪娱乐",
+            "imageUrl": "/assets/attractions/103.png",
+            "posX": 380.0,
+            "posY": 500.0,
+            "status": 1,
+            "sortWeight": 100,
+            "waitMinutes": null,
+            "crowdLevel": null,
+            "crowdIndex": null,
+            "isFavorite": false,
+            "dataQuality": "UNKNOWN",
+            "dataSource": "MOCK",
+            "recordTime": null
+          },
+          {
+            "id": "104",
+            "areaId": "2",
+            "areaCode": "R02",
+            "areaName": "冰雪娱乐区",
+            "name": "雪圈滑道",
+            "category": "冰雪娱乐",
+            "imageUrl": "/assets/attractions/104.png",
+            "posX": 440.0,
+            "posY": 540.0,
+            "status": 1,
+            "sortWeight": 95,
+            "waitMinutes": null,
+            "crowdLevel": null,
+            "crowdIndex": null,
+            "isFavorite": false,
+            "dataQuality": "UNKNOWN",
+            "dataSource": "MOCK",
+            "recordTime": null
+          }
+        ],
+        "pageNum": 1,
+        "pageSize": 10,
+        "pages": 1
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "attractionCategories": {
+    "request": {
+      "method": "GET",
+      "path": "/attractions/categories"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": ["亲子", "冰雪娱乐", "观光", "文创", "服务", "滑雪", "餐饮"],
+      "timestamp": 1796625000000
+    }
+  },
+
+  "attractionDetail": {
+    "request": {
+      "method": "GET",
+      "path": "/attractions/103"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "103",
+        "areaId": "2",
+        "areaCode": "R02",
+        "areaName": "冰雪娱乐区",
+        "name": "冰雪滑梯",
+        "category": "冰雪娱乐",
+        "imageUrl": "/assets/attractions/103.png",
+        "posX": 380.0,
+        "posY": 500.0,
+        "status": 1,
+        "sortWeight": 100,
+        "waitMinutes": null,
+        "crowdLevel": null,
+        "crowdIndex": null,
+        "isFavorite": false,
+        "dataQuality": "UNKNOWN",
+        "dataSource": "MOCK",
+        "recordTime": null,
+        "description": "园区热门滑梯项目。",
+        "note": "静态项目信息；等待时间由 /attractions/{id}/wait-time 单独提供。"
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "attractionStatus": {
+    "request": {
+      "method": "GET",
+      "path": "/attractions/103/status"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "attractionId": "103",
+        "status": 1,
+        "statusText": "开放",
+        "updatedAt": "2026-12-07 10:00:00"
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "adminAreaCreate": {
+    "request": {
+      "method": "POST",
+      "path": "/admin/areas",
+      "headers": {
+        "Authorization": "Bearer <adminToken>"
+      },
+      "body": {
+        "areaCode": "R07",
+        "areaName": "雪具寄存区",
+        "centerX": 1100.0,
+        "centerY": 800.0,
+        "capacity": 50,
+        "isOpen": 1,
+        "description": "新增演示区域"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "7",
+        "areaCode": "R07",
+        "areaName": "雪具寄存区",
+        "centerX": 1100.0,
+        "centerY": 800.0,
+        "capacity": 50,
+        "isOpen": 1,
+        "description": "新增演示区域",
+        "visitorCount": null,
+        "crowdIndex": null,
+        "crowdLevelIndex": null,
+        "crowdLevel": null,
+        "dataQuality": "UNKNOWN",
+        "dataSource": "MOCK",
+        "scenarioId": "NORMAL",
+        "recordTime": null,
+        "createTime": "2026-12-07 14:50:00",
+        "updateTime": "2026-12-07 14:50:00"
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "adminAttractionCreate": {
+    "request": {
+      "method": "POST",
+      "path": "/admin/attractions",
+      "headers": {
+        "Authorization": "Bearer <adminToken>"
+      },
+      "body": {
+        "areaId": "7",
+        "name": "雪具寄存柜台",
+        "category": "服务",
+        "imageUrl": "/assets/attractions/113.png",
+        "description": "新增演示项目。",
+        "posX": 1100.0,
+        "posY": 820.0,
+        "status": 1,
+        "sortWeight": 10
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "113",
+        "areaId": "7",
+        "areaCode": "R07",
+        "areaName": "雪具寄存区",
+        "name": "雪具寄存柜台",
+        "category": "服务",
+        "imageUrl": "/assets/attractions/113.png",
+        "posX": 1100.0,
+        "posY": 820.0,
+        "status": 1,
+        "sortWeight": 10,
+        "waitMinutes": null,
+        "crowdLevel": null,
+        "crowdIndex": null,
+        "isFavorite": false,
+        "dataQuality": "UNKNOWN",
+        "dataSource": "MOCK",
+        "recordTime": null,
+        "description": "新增演示项目。",
+        "createTime": "2026-12-07 14:51:00",
+        "updateTime": "2026-12-07 14:51:00"
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "adminAreaDeleteBlocked": {
+    "request": {
+      "method": "DELETE",
+      "path": "/admin/areas/2",
+      "headers": {
+        "Authorization": "Bearer <adminToken>"
+      }
+    },
+    "response": {
+      "code": 400,
+      "message": "区域下存在有效项目，不能删除",
+      "data": null,
+      "httpStatus": 400,
+      "timestamp": 1796625000000
+    }
+  },
+
+  "adminAreaInvalidCoordinate": {
+    "request": {
+      "method": "POST",
+      "path": "/admin/areas",
+      "headers": {
+        "Authorization": "Bearer <adminToken>"
+      },
+      "body": {
+        "areaCode": "R08",
+        "areaName": "越界区域",
+        "centerX": 1300.0,
+        "centerY": 800.0,
+        "capacity": 50,
+        "isOpen": 1
+      }
+    },
+    "response": {
+      "code": 400,
+      "message": "区域中心 X 坐标必须在 0 到 1200 之间",
+      "data": null,
+      "httpStatus": 400,
+      "timestamp": 1796625000000
+    }
+  },
+
+  "adminAreaDuplicateCode": {
+    "request": {
+      "method": "POST",
+      "path": "/admin/areas",
+      "headers": {
+        "Authorization": "Bearer <adminToken>"
+      },
+      "body": {
+        "areaCode": "R01",
+        "areaName": "重复编码区域",
+        "capacity": 50,
+        "isOpen": 1
+      }
+    },
+    "response": {
+      "code": 400,
+      "message": "areaCode 已存在",
+      "data": null,
+      "httpStatus": 400,
+      "timestamp": 1796625000000
+    }
+  }
+}

@@ -1,0 +1,64 @@
+接口编号,方法,路径,页面或动作,角色,鉴权方式,数据范围,写操作日志,是否工程补充,备注
+API-001,GET,/home/overview,P01 首页,公开,无,全园只读,否,否,聚合园区与客流与公告与热门项目
+API-002,GET,/home/hot-attractions,P01 首页热门,公开,无,全园只读,否,否,按 sort_weight 排序
+API-003,GET,/home/crowd-summary,P01 客流状态,公开,无,全园只读,否,否,onShow 轻量刷新
+API-004,GET,/home/notices,P01 公告,公开,无,全园只读,否,否,仅返回已发布
+API-005,GET,/park/info,P02 地图,公开,无,全园只读,否,否,含当前场景与来源
+API-006,GET,/park/map,P02 地图,公开,无,全园只读,否,否,示意坐标非真实测绘
+API-007,GET,/areas,P02 地图,公开,无,全园只读,否,否,含区域热力
+API-008,GET,/areas/{id},P02 区域弹窗,公开,无,全园只读,否,否,区域不存在返回 404
+API-009,GET,/areas/{id}/attractions,P02 区域弹窗,公开,无,全园只读,否,否,
+API-010,GET,/attractions,P03 项目列表,公开,无,全园只读,否,否,分页
+API-011,GET,/attractions/categories,P03 分类筛选,公开,无,全园只读,否,否,
+API-012,GET,/attractions/{id},P04 项目详情,公开,无,全园只读,否,否,静态属性
+API-013,GET,/attractions/{id}/status,P04 开放状态,公开,无,全园只读,否,否,
+API-014,GET,/attractions/{id}/wait-time,P04 等待时间,公开,无,全园只读,否,否,详情页 30 秒轮询
+API-015,GET,/crowd/current,P08 热力图,公开,无,全园只读,否,否,
+API-016,GET,/crowd/areas,P02 与 P08 热力,公开,无,全园只读,否,否,按区域返回最新快照
+API-017,GET,/crowd/areas/{id},P02 区域热力,公开,无,全园只读,否,否,
+API-018,GET,/crowd/history,A09 历史查询与 P08 明细,公开,无,全园只读,否,否,必须带时间范围且不超过 31 天
+API-019,GET,/crowd/trend,A09 历史趋势,公开,无,全园只读,否,否,必须带时间范围
+API-020,POST,/routes/recommend,P05 生成路线,公开,无,全园只读,否,否,只读计算不落库
+API-021,POST,/guest/session,小程序启动与游客身份,公开,无,本人,否,是,创建或恢复匿名游客 JWT
+API-022,GET,/users/me,P09 个人中心,游客,Bearer JWT-GUEST,本人,否,否,身份取自令牌
+API-023,GET,/favorites,P10 我的收藏,游客,Bearer JWT-GUEST,本人,否,否,
+API-024,POST,/favorites,P04 与 P10 收藏,游客,Bearer JWT-GUEST,本人,否,否,重复收藏幂等
+API-025,DELETE,/favorites/{id},P10 取消收藏,游客,Bearer JWT-GUEST,本人,否,否,非本人收藏返回 403
+API-026,POST,/feedback,P12 意见反馈,游客,Bearer JWT-GUEST,本人,否,否,
+API-027,GET,/routes/{id},P07 路线详情,游客,Bearer JWT-GUEST,本人,否,否,非本人路线返回 403
+API-028,GET,/routes/history,P11 历史路线,游客,Bearer JWT-GUEST,本人,否,否,必须带时间范围
+API-029,POST,/routes/save,P06 保存路线,游客,Bearer JWT-GUEST,本人,否,否,保存请求时刻快照
+API-030,POST,/admin/login,A01 登录,公开,无,无,是,否,登录成功与失败均记录
+API-031,GET,/admin/dashboard,A02 数据驾驶舱,管理员,Bearer JWT-ADMIN,全园,否,否,今日入园人数固定为 null
+API-032,GET,/admin/areas,A03 区域列表,管理员,Bearer JWT-ADMIN,全园,否,是,管理端只读也鉴权
+API-033,POST,/admin/areas,A03 新增区域,管理员,Bearer JWT-ADMIN,全园,是,否,area_code 唯一
+API-034,PUT,/admin/areas/{id},A03 编辑区域,管理员,Bearer JWT-ADMIN,全园,是,否,
+API-035,DELETE,/admin/areas/{id},A03 删除区域,管理员,Bearer JWT-ADMIN,全园,是,否,存在项目时返回 400
+API-036,GET,/admin/attractions,A05 项目列表,管理员,Bearer JWT-ADMIN,全园,否,是,
+API-037,POST,/admin/attractions,A05 新增项目,管理员,Bearer JWT-ADMIN,全园,是,否,area_id 必须存在
+API-038,PUT,/admin/attractions/{id},A05 编辑与上下架,管理员,Bearer JWT-ADMIN,全园,是,否,
+API-039,DELETE,/admin/attractions/{id},A05 删除项目,管理员,Bearer JWT-ADMIN,全园,是,否,逻辑删除
+API-040,GET,/admin/crowd,A06 客流历史,管理员,Bearer JWT-ADMIN,全园,否,是,必须带时间范围
+API-041,POST,/admin/crowd,A06 录入客流,管理员,Bearer JWT-ADMIN,全园,是,否,写 crowd_data 并判预警
+API-042,GET,/admin/queue,A07 排队历史,管理员,Bearer JWT-ADMIN,全园,否,是,
+API-043,POST,/admin/queue,A07 维护等待时间,管理员,Bearer JWT-ADMIN,全园,是,否,写 queue_record
+API-044,GET,/admin/warnings,A08 预警列表,管理员,Bearer JWT-ADMIN,全园,否,否,
+API-045,PUT,/admin/warnings/{id},A08 处理与关闭预警,管理员,Bearer JWT-ADMIN,全园,是,否,可同时发布引导公告
+API-046,GET,/admin/scenario,A08 与答辩场景切换,管理员,Bearer JWT-ADMIN,全园,否,是,
+API-047,PUT,/admin/scenario,A08 切换场景,管理员,Bearer JWT-ADMIN,全园,是,是,不删除历史记录 MANUAL 需完整样本
+API-048,GET,/admin/settings/thresholds,A08 阈值设置,管理员,Bearer JWT-ADMIN,全园,否,是,
+API-049,PUT,/admin/settings/thresholds,A08 修改预警阈值,管理员,Bearer JWT-ADMIN,全园,是,是,须满足 yellow 小于 red 且 red 不大于 100
+API-050,GET,/admin/notices,A08 公告管理,管理员,Bearer JWT-ADMIN,全园,否,是,
+API-051,POST,/admin/notices,A08 发布公告,管理员,Bearer JWT-ADMIN,全园,是,是,
+API-052,PUT,/admin/notices/{id},A08 编辑公告,管理员,Bearer JWT-ADMIN,全园,是,是,
+API-053,DELETE,/admin/notices/{id},A08 删除公告,管理员,Bearer JWT-ADMIN,全园,是,是,逻辑删除
+API-054,GET,/admin/map-config,A04 地图配置,管理员,Bearer JWT-ADMIN,全园,否,是,
+API-055,PUT,/admin/map-config,A04 保存地图配置,管理员,Bearer JWT-ADMIN,全园,是,是,版本号递增
+API-056,GET,/admin/operation-logs,A11 操作日志,管理员,Bearer JWT-ADMIN,全园,否,是,只读不提供删除
+API-057,GET,/admin/stats/trend,A09 历史趋势,管理员,Bearer JWT-ADMIN,全园,否,是,必须带时间范围
+API-058,GET,/admin/stats/area-comparison,A09 区域对比,管理员,Bearer JWT-ADMIN,全园,否,是,必须带时间范围
+API-059,GET,/admin/admins,A10 管理员列表,管理员管理,Bearer JWT-ADMIN_MANAGE,全园,否,是,
+API-060,POST,/admin/admins,A10 新增管理员,管理员管理,Bearer JWT-ADMIN_MANAGE,全园,是,是,密码只存哈希
+API-061,PUT,/admin/admins/{id},A10 编辑与角色分配,管理员管理,Bearer JWT-ADMIN_MANAGE,全园,是,是,不得删除最后一个超级管理员
+API-062,DELETE,/admin/admins/{id},A10 删除管理员,管理员管理,Bearer JWT-ADMIN_MANAGE,全园,是,是,不得删除自己
+API-063,GET,/health,健康检查,公开,无,仅公开运行状态,否,是,不返回数据库与环境信息

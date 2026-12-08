@@ -1,0 +1,42 @@
+.list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.list-head__home {
+  font-size: 24rpx;
+  color: #2563eb;
+}
+
+.categories {
+  margin-top: 20rpx;
+  white-space: nowrap;
+}
+
+.category {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 14rpx;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 24rpx;
+  border: 1rpx solid #e5e7eb;
+}
+
+.category--active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.list-item {
+  margin-top: 20rpx;
+}
+
+.list-foot {
+  padding: 24rpx 0;
+  text-align: center;
+}

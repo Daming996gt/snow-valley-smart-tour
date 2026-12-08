@@ -1,0 +1,134 @@
+<view class="container safe-bottom route-page">
+  <view class="page-title">智能路线</view>
+  <view class="page-desc">从本地游玩计划选择项目，由后端按当前数据快照计算 1—3 条候选方案。</view>
+
+  <view class="budget-banner">
+    <text class="budget-banner__title">首版预算口径</text>
+    <text class="budget-banner__text">仅计算等待与步行分钟，不含体验时长与返回出口。</text>
+  </view>
+
+  <view class="card">
+    <view class="card__head">
+      <text class="section-title">出发区域</text>
+      <text class="section-hint">演示起点</text>
+    </view>
+    <view wx:if="{{loadingAreas}}" class="loading-line">正在加载可出发区域…</view>
+    <view wx:elif="{{areaError}}" class="inline-error">
+      <text class="inline-error__text">{{areaError}}</text>
+      <button class="inline-error__btn" size="mini" bindtap="onRetryAreas">重试</button>
+    </view>
+    <view wx:else class="picker-row" bindtap="onChooseStart">
+      <view class="picker-row__main">
+        <text class="picker-row__value">{{startAreaCode ? startAreaCode + ' · ' : ''}}{{startAreaName || '请选择出发区域'}}</text>
+        <text class="picker-row__hint">不读取 GPS，使用你选择的区域作为起点</text>
+      </view>
+      <text class="picker-row__action">选择</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card__head">
+      <text class="section-title">必选项目</text>
+      <text class="section-hint">已选 {{selectedCount}}/{{maxSelect}}</text>
+    </view>
+    <view class="section-desc">读取本地游玩计划；已关闭项目不可选，最多 8 个。</view>
+
+    <empty-state
+      wx:if="{{!planItems.length}}"
+      title="游玩计划为空"
+      description="先到项目列表把想去的项目加入计划，再回来生成路线。"
+      actionText="去添加项目"
+      bind:action="goPlan"
+    />
+
+    <view wx:else class="plan-list">
+      <view
+        wx:for="{{planItems}}"
+        wx:key="id"
+        class="plan-row {{item.selected ? 'plan-row--on' : ''}} {{item.closed ? 'plan-row--disabled' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onToggleItem"
+      >
+        <view class="plan-check {{item.selected ? 'plan-check--on' : ''}}">
+          <view wx:if="{{item.selected}}" class="plan-check__dot"></view>
+        </view>
+        <view class="plan-main">
+          <text class="plan-name">{{item.name}}</text>
+          <text class="plan-meta">{{item.areaName}}{{item.closed ? ' · 已关闭' : ''}}{{item.invalid ? ' · ' + item.invalidReasonText : ''}}</text>
+        </view>
+        <text wx:if="{{item.closed}}" class="plan-tag">不可选</text>
+      </view>
+    </view>
+
+    <button wx:if="{{planItems.length}}" class="btn btn--ghost btn--block plan-add" bindtap="goPlan">管理游玩计划</button>
+  </view>
+
+  <view class="card">
+    <text class="section-title">路线偏好</text>
+    <view class="section-desc">偏好只改变后端排序权重，不改变项目集合。</view>
+    <view class="pref-grid">
+      <view
+        wx:for="{{preferences}}"
+        wx:key="value"
+        class="pref {{preference === item.value ? 'pref--on' : ''}}"
+        data-value="{{item.value}}"
+        bindtap="onPreferenceTap"
+      >
+        <text class="pref__label">{{item.label}}</text>
+        <text class="pref__desc">{{item.desc}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card__head">
+      <text class="section-title">时间预算</text>
+      <text class="duration-value">{{durationText}}</text>
+    </view>
+    <slider
+      class="duration-slider"
+      min="{{durationMin}}"
+      max="{{durationMax}}"
+      step="{{durationStep}}"
+      value="{{maxDuration}}"
+      activeColor="#2563eb"
+      backgroundColor="#e5e7eb"
+      block-size="24"
+      bindchanging="onDurationChanging"
+      bindchange="onDurationChange"
+    />
+    <view class="duration-scale">
+      <text>{{durationMin}} 分钟</text>
+      <text>{{durationMax}} 分钟</text>
+    </view>
+    <view class="budget-note">{{budgetNote}}</view>
+  </view>
+
+  <view wx:if="{{formError}}" class="form-error">{{formError}}</view>
+
+  <view wx:if="{{submitError}}" class="error-panel">
+    <view class="error-panel__title">{{submitError.title}}</view>
+    <view class="error-panel__message">{{submitError.message}}</view>
+    <view wx:if="{{submitError.detail}}" class="error-panel__detail">{{submitError.detail}}</view>
+    <view wx:if="{{submitError.invalidItems.length}}" class="error-panel__list">
+      <view wx:for="{{submitError.invalidItems}}" wx:key="label" class="error-panel__item">
+        <text>{{item.label}}</text>
+        <text class="error-panel__reason">{{item.reasonText}}</text>
+      </view>
+    </view>
+    <view wx:if="{{submitError.notes.length}}" class="error-panel__notes">
+      <view wx:for="{{submitError.notes}}" wx:key="*this" class="error-panel__note">· {{item}}</view>
+    </view>
+    <button wx:if="{{submitError.canRetry}}" class="btn btn--ghost error-panel__retry" bindtap="retrySubmit">调整后重试</button>
+  </view>
+
+  <button class="btn btn--primary btn--block submit-btn" disabled="{{submitting}}" loading="{{submitting}}" bindtap="onSubmit">
+    {{submitting ? '正在生成…' : '生成推荐路线'}}
+  </button>
+  <view class="submit-hint">只读计算，不自动保存；结果来自后端当前数据快照。</view>
+
+  <view class="footer-links">
+    <text class="footer-link" bindtap="goLastResult">查看上次推荐结果</text>
+    <text class="footer-link" bindtap="goHistory">已保存路线</text>
+  </view>
+</view>

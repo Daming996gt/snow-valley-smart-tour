@@ -1,0 +1,93 @@
+<view class="container safe-bottom">
+  <loading visible="{{loading && !detail}}" text="正在加载项目详情" />
+  <error-state wx:if="{{error}}" message="{{error}}" bind:retry="retry" />
+
+  <block wx:if="{{detail}}">
+    <view class="cover">
+      <image
+        wx:if="{{detail.imageUrl && !coverFailed}}"
+        class="cover__image"
+        src="{{detail.imageUrl}}"
+        mode="aspectFill"
+        binderror="onCoverError"
+      />
+      <view wx:else class="cover__image cover__fallback">
+        <text>图片暂不可用</text>
+      </view>
+    </view>
+
+    <view class="card detail-head">
+      <view class="detail-head__row">
+        <text class="detail-head__name">{{detail.name}}</text>
+        <text class="detail-head__status {{detail.status == 0 ? 'detail-head__status--closed' : ''}}">{{statusText}}</text>
+      </view>
+      <view class="detail-head__meta">
+        {{detail.areaName || '区域未知'}}
+        <text wx:if="{{detail.areaCode}}"> · {{detail.areaCode}}</text>
+        <text wx:if="{{detail.category}}"> · {{detail.category}}</text>
+      </view>
+      <view wx:if="{{detail.description}}" class="detail-head__desc">{{detail.description}}</view>
+    </view>
+
+    <view class="card">
+      <view class="section-head">
+        <view class="section-title">实时状态</view>
+        <text class="section-refresh">每 {{waitRefreshSeconds}} 秒刷新</text>
+      </view>
+      <view class="status-row">
+        <view class="status-block">
+          <text class="status-block__label">等待时间</text>
+          <wait-time
+            minutes="{{wait ? wait.waitMinutes : detail.waitMinutes}}"
+            dataQuality="{{wait ? wait.dataQuality : detail.dataQuality}}"
+            recordTime="{{wait ? wait.recordTime : detail.recordTime}}"
+            showTime="{{true}}"
+          />
+        </view>
+        <view class="status-block">
+          <text class="status-block__label">拥挤等级</text>
+          <crowd-level
+            index="{{detail.crowdIndex}}"
+            level="{{detail.crowdLevel}}"
+            dataQuality="{{detail.dataQuality}}"
+          />
+        </view>
+      </view>
+      <view class="meta-line">数据来源：{{(wait && wait.dataSource) || detail.dataSource || '--'}}</view>
+      <view class="meta-line">场景：{{(wait && wait.scenarioId) || detail.scenarioId || '--'}}</view>
+      <view class="meta-line">{{wait ? waitTimeText : dataTimeText}}</view>
+      <view wx:if="{{waitLoading}}" class="muted">正在刷新等待时间…</view>
+      <view wx:if="{{waitError}}" class="wait-error" bindtap="refreshWait">{{waitError}}，点击重试</view>
+      <view wx:if="{{detail.note}}" class="muted note">{{detail.note}}</view>
+    </view>
+
+    <view class="card">
+      <view class="section-title">地图定位</view>
+      <view class="section-desc">{{detail.areaName || '区域未知'}} · {{mapText}}</view>
+      <view class="muted map-note">园区平面图坐标，非经纬度；地图底图将在 P02 接入。</view>
+      <button class="btn btn--ghost btn--block map-btn" bindtap="goMap">查看园区地图</button>
+    </view>
+
+    <view class="card">
+      <view class="section-title">加入游玩计划（当前 {{planCount}} 个）</view>
+      <view class="section-desc">计划只保存在本地并自动去重；关闭项目不可加入。</view>
+      <button
+        class="btn {{detail.status == 0 ? 'btn--ghost' : (inPlan ? 'btn--danger' : 'btn--primary')}} btn--block plan-btn"
+        disabled="{{detail.status == 0}}"
+        bindtap="onPlanToggle"
+      >{{detail.status == 0 ? '项目已关闭，不可加入' : (inPlan ? '移出计划' : '加入计划')}}</button>
+    </view>
+
+    <view class="card">
+      <view class="section-title">收藏</view>
+      <view class="section-desc">收藏按游客身份保存；重复收藏不会产生重复记录，取消后再次收藏会恢复原记录。</view>
+      <view wx:if="{{favoriteError}}" class="wait-error" bindtap="syncFavorite">{{favoriteError}}，点击重试</view>
+      <button
+        class="btn {{isFavorite ? 'btn--danger' : 'btn--primary'}} btn--block"
+        loading="{{favoriteLoading}}"
+        disabled="{{favoriteLoading}}"
+        bindtap="onFavoriteToggle"
+      >{{favoriteLoading ? '处理中…' : (isFavorite ? '取消收藏' : '收藏项目')}}</button>
+    </view>
+  </block>
+</view>

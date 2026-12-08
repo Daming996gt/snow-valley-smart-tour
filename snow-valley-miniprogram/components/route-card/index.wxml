@@ -1,0 +1,53 @@
+<view class="route {{selected ? 'route--selected' : ''}}" bindtap="onTap">
+  <view class="route__head">
+    <view class="route__title">
+      <text class="route__name">{{route.routeName || '推荐路线'}}</text>
+      <text wx:if="{{simplified}}" class="route__badge">同序已合并</text>
+    </view>
+    <text class="route__pref">{{preferenceLabel}}</text>
+  </view>
+
+  <view class="route__metrics">
+    <view class="route__metric">
+      <text class="route__metric-label">等待</text>
+      <text class="route__metric-value">{{waitText}}</text>
+    </view>
+    <view class="route__metric">
+      <text class="route__metric-label">步行</text>
+      <text class="route__metric-value">{{walkText}}</text>
+    </view>
+    <view class="route__metric">
+      <text class="route__metric-label">拥挤成本</text>
+      <text class="route__metric-value">{{crowdText}}</text>
+    </view>
+    <view class="route__metric">
+      <text class="route__metric-label">综合评分</text>
+      <text class="route__metric-value">{{costText}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{reason}}" class="route__reason">{{reason}}</view>
+
+  <view wx:if="{{showStops && stops.length}}" class="route__stops">
+    <view wx:for="{{stops}}" wx:key="id" class="route__stop">
+      <text class="route__seq">{{item.sequence}}</text>
+      <view class="route__stop-main">
+        <text class="route__stop-name">{{item.name}}</text>
+        <text class="route__stop-area">{{item.areaLine}}</text>
+      </view>
+      <wait-time
+        minutes="{{item.waitMinutes}}"
+        dataQuality="{{item.dataQuality}}"
+        recordTime="{{item.recordTime}}"
+        showTime="{{false}}"
+      />
+    </view>
+  </view>
+
+  <view wx:if="{{budgetText}}" class="route__budget">{{budgetText}}</view>
+
+  <view class="route__foot">
+    <text>{{computedAtText}}</text>
+    <text>只读推荐 · 非实测距离</text>
+  </view>
+</view>

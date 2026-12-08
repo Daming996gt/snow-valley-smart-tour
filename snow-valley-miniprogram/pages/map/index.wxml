@@ -1,0 +1,198 @@
+<view class="container safe-bottom">
+  <view class="hero">
+    <view class="hero__badge">示例园区 · DEMO</view>
+    <view class="hero__title">园区地图</view>
+    <view class="hero__desc">原创示意底图。区域、项目标记、道路与演示起点共用同一画布逻辑坐标系，按屏幕宽度等比映射。</view>
+    <view class="hero__meta">非真实测绘 · 坐标与区域形状为演示假设 · 不冒充真实场地</view>
+  </view>
+
+  <view class="card toolbar">
+    <view class="toolbar__row">
+      <view class="toolbar__heat">
+        <text class="toolbar__label">客流热力</text>
+        <switch checked="{{heatEnabled}}" color="#2563eb" bindchange="onHeatChange" />
+      </view>
+      <view class="toolbar__actions">
+        <text class="toolbar__btn" bindtap="onRefresh">{{refreshing ? '刷新中…' : '刷新'}}</text>
+        <text class="toolbar__btn" bindtap="onChooseStart">选择起点</text>
+      </view>
+    </view>
+    <view class="toolbar__meta">
+      <text>场景 {{scenarioId || '--'}}</text>
+      <text> · 来源 {{dataSource || '--'}}</text>
+      <text> · {{dataTimeText}}</text>
+    </view>
+    <view wx:if="{{errorDynamic || heatUnavailable}}" class="banner banner--warn">
+      <view>客流数据暂不可用，已保留基础地图；热力暂不可用。</view>
+      <view class="banner__detail">{{errorDynamic}}</view>
+      <text class="banner__action" bindtap="retryDynamic">重试热力</text>
+    </view>
+    <view wx:elif="{{!heatEnabled}}" class="banner">热力已关闭，仅显示基础地图与项目标记。</view>
+    <view wx:for="{{staticWarnings}}" wx:key="*this" class="banner banner--muted">{{item}}</view>
+    <view wx:for="{{crowdNotes}}" wx:key="*this" class="banner banner--muted">{{item}}</view>
+    <loading visible="{{loadingDynamic}}" text="正在刷新客流热力" />
+  </view>
+
+  <view id="mapAnchor" class="card map-card">
+    <view class="map-card__head">
+      <view>
+        <view class="section-title">示意园区地图</view>
+        <view class="section-desc">
+          {{mapSource === 'fallback' ? '内置示意底图（地图配置不可用）' : '底图、区域、标记与路线共用同一画布坐标系'}}
+        </view>
+      </view>
+      <view class="map-card__chips">
+        <text class="chip">v{{mapVersion || 'demo'}}</text>
+        <text wx:if="{{isAssumption}}" class="chip chip--warn">非真实测绘</text>
+      </view>
+    </view>
+
+    <view class="map-stage">
+      <canvas
+        id="parkCanvas"
+        type="2d"
+        class="park-canvas"
+        style="width: {{canvasWidth}}px; height: {{canvasHeight}}px;"
+        bindtouchstart="onCanvasTouchStart"
+        bindtouchend="onCanvasTap"
+      ></canvas>
+    </view>
+    <view class="map-hint">点击区域查看人数、指数、等级与项目；点击项目标记查看等待时间与详情入口。标记命中优先于区域。</view>
+    <loading visible="{{loadingStatic && areaCount === 0}}" text="正在加载地图与区域" />
+  </view>
+
+  <heat-legend wx:if="{{heatEnabled}}" note="{{legendNote}}" />
+
+  <view wx:if="{{selectedArea}}" class="card popup">
+    <view class="popup__head">
+      <view class="popup__title-wrap">
+        <text class="popup__title">{{selectedArea.areaCode}} {{selectedArea.areaName}}</text>
+        <view class="popup__sub">{{selectedArea.stateText}} · 容量 {{selectedArea.capacity || '--'}}</view>
+      </view>
+      <text class="popup__close" bindtap="onClosePopup">关闭</text>
+    </view>
+    <view class="popup__grid">
+      <view class="popup__metric">
+        <text class="popup__label">区域人数</text>
+        <text class="popup__value">{{selectedArea.visitorText}}</text>
+      </view>
+      <view class="popup__metric">
+        <text class="popup__label">客流指数</text>
+        <text class="popup__value">{{selectedArea.indexText}}</text>
+      </view>
+      <view class="popup__metric">
+        <text class="popup__label">客流等级</text>
+        <crowd-level
+          index="{{selectedArea.crowdIndex}}"
+          level="{{selectedArea.level}}"
+          dataQuality="{{selectedArea.displayQuality}}"
+          compact
+        />
+      </view>
+      <view class="popup__metric">
+        <text class="popup__label">数据时间</text>
+        <text class="popup__value popup__value--small">{{selectedArea.recordTime || '未知'}}</text>
+      </view>
+    </view>
+    <view wx:if="{{selectedArea.description}}" class="popup__desc">{{selectedArea.description}}</view>
+    <view class="popup__section">区域内项目（{{selectedArea.projects.length}}）</view>
+    <view wx:if="{{selectedArea.projectsNote}}" class="muted">{{selectedArea.projectsNote}}</view>
+    <view
+      wx:for="{{selectedArea.projects}}"
+      wx:key="id"
+      class="project-row"
+      data-id="{{item.id}}"
+      catchtap="onAreaProject"
+    >
+      <view class="project-row__main">
+        <text class="project-row__name">{{item.name}}</text>
+        <text class="project-row__meta">{{item.statusText}} · {{item.waitText}}</text>
+      </view>
+      <text class="project-row__arrow">›</text>
+    </view>
+    <empty-state
+      wx:if="{{selectedArea.state !== 'UNKNOWN' && selectedArea.projects.length === 0 && !selectedArea.projectsNote}}"
+      title="暂无项目"
+      description="该区域暂无已登记项目"
+    />
+  </view>
+
+  <view wx:if="{{selectedMarker}}" class="card popup">
+    <view class="popup__head">
+      <view class="popup__title-wrap">
+        <text class="popup__title">{{selectedMarker.name}}</text>
+        <view class="popup__sub">{{selectedMarker.areaName}} · {{selectedMarker.statusText}}</view>
+      </view>
+      <text class="popup__close" bindtap="onClosePopup">关闭</text>
+    </view>
+    <loading visible="{{markerLoading}}" text="正在加载项目等待时间" />
+    <view wx:if="{{!markerLoading}}" class="popup__grid">
+      <view class="popup__metric">
+        <text class="popup__label">等待时间</text>
+        <wait-time
+          minutes="{{selectedMarker.waitMinutes}}"
+          dataQuality="{{selectedMarker.waitDataQuality}}"
+          recordTime="{{selectedMarker.recordTime}}"
+          showTime="{{false}}"
+        />
+      </view>
+      <view class="popup__metric">
+        <text class="popup__label">区域客流</text>
+        <crowd-level
+          index="{{selectedMarker.crowdIndex}}"
+          level="{{selectedMarker.crowdLevel}}"
+          dataQuality="{{selectedMarker.displayQuality}}"
+          compact
+        />
+      </view>
+    </view>
+    <view wx:if="{{!markerLoading}}" class="popup__desc">{{selectedMarker.dataTimeLine}}</view>
+    <button class="btn btn--primary btn--block" bindtap="onMarkerDetail">查看项目详情</button>
+  </view>
+
+  <view class="card">
+    <view class="section-head">
+      <view class="section-title">六区快捷（{{areaCount}}）</view>
+      <text class="section-link" bindtap="onRefresh">刷新</text>
+    </view>
+    <view class="section-desc">区域卡片与地图使用同一份客流快照；未知、过期或关闭显示灰色。</view>
+    <view class="area-grid">
+      <view
+        wx:for="{{areaCards}}"
+        wx:key="areaId"
+        class="area-item"
+        data-id="{{item.areaId}}"
+        bindtap="onQuickArea"
+      >
+        <view class="area-item__head">
+          <text class="area-item__code">{{item.areaCode}}</text>
+          <text class="area-item__dot" style="background: {{item.color}}"></text>
+        </view>
+        <text class="area-item__name">{{item.shortName}}</text>
+        <crowd-level
+          index="{{item.crowdIndex}}"
+          level="{{item.level}}"
+          dataQuality="{{item.displayQuality}}"
+          compact
+        />
+        <view class="area-item__meta">{{item.visitorText}}</view>
+        <view class="area-item__state">{{item.stateText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">当前定位（演示）</view>
+    <view class="section-desc">{{start.label || '演示起点 · 园区入口'}}</view>
+    <view class="muted location-note">
+      未接入 GPS，不伪造定位；起点来自你在六区中的选择。
+      真实定位、缩放与平移将在 P2 版本评估接入。
+    </view>
+    <button class="btn btn--ghost btn--block" bindtap="onChooseStart">选择演示起点</button>
+  </view>
+
+  <view class="card">
+    <button class="btn btn--primary btn--block" bindtap="goHeatmap">打开 P08 客流热力图</button>
+    <button class="btn btn--ghost btn--block map-list-btn" bindtap="goAttractionList">浏览全部项目</button>
+  </view>
+</view>

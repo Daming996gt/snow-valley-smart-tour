@@ -1,0 +1,43 @@
+<view class="container safe-bottom">
+  <view class="list-head">
+    <view>
+      <view class="page-title">项目列表</view>
+      <view class="page-desc">共 {{total}} 个 · 已加入计划 {{planCount}} 个</view>
+    </view>
+    <text class="list-head__home" bindtap="goHome">首页</text>
+  </view>
+
+  <scroll-view scroll-x class="categories" enhanced show-scrollbar="{{false}}">
+    <view
+      wx:for="{{categories}}"
+      wx:key="*this"
+      class="category {{(item === '全部' ? '' : item) === activeCategory ? 'category--active' : ''}}"
+      data-category="{{item === '全部' ? '' : item}}"
+      bindtap="onCategoryTap"
+    >{{item}}</view>
+  </scroll-view>
+
+  <loading visible="{{loading}}" text="正在加载项目" />
+  <error-state wx:if="{{error}}" message="{{error}}" bind:retry="retry" />
+
+  <empty-state
+    wx:if="{{!loading && !error && items.length === 0}}"
+    title="暂无项目"
+    description="当前分类没有可展示的项目；分类与分页均由接口返回。"
+    actionText="{{activeCategory ? '查看全部' : ''}}"
+    bind:action="onClearCategory"
+  />
+
+  <view wx:for="{{items}}" wx:key="id" class="list-item">
+    <attraction-card
+      attraction="{{item}}"
+      inPlan="{{item.inPlan}}"
+      showPlanAction="{{true}}"
+      bind:select="onAttractionSelect"
+      bind:plan="onPlan"
+    />
+  </view>
+
+  <view wx:if="{{loadingMore}}" class="list-foot muted">正在加载更多…</view>
+  <view wx:if="{{!loading && !loadingMore && items.length > 0 && !hasMore}}" class="list-foot muted">已加载全部项目</view>
+</view>

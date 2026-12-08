@@ -1,0 +1,130 @@
+{
+    "generatedAt":  "2026-12-08 19:35:17",
+    "mode":  "all",
+    "baseUrl":  "http://127.0.0.1:8081/api/v1",
+    "profile":  "demo",
+    "database":  "127.0.0.1:3307/snow_valley_deploy_demo",
+    "environment":  {
+                        "java":  "java.exe : openjdk version \"17.0.21.1\" 2026-11-17",
+                        "node":  "v26.13.1",
+                        "mysqlClient":  "C:\\Users\\Daming\\snowvalley-tools\\mysql\\mysql-8.4.13-winx64\\bin\\mysql.exe  Ver 8.4.13 for Win64 on x86_64 (MySQL Community Server - GPL)",
+                        "adminUsername":  "deploy_check"
+                    },
+    "summary":  {
+                    "total":  18,
+                    "passed":  18,
+                    "failed":  0
+                },
+    "checks":  [
+                   {
+                       "name":  "start backend from script",
+                       "pass":  true,
+                       "evidence":  "exit=0, health=True"
+                   },
+                   {
+                       "name":  "health endpoint",
+                       "pass":  true,
+                       "evidence":  "HTTP 200, status=UP"
+                   },
+                   {
+                       "name":  "park info endpoint",
+                       "pass":  true,
+                       "evidence":  "HTTP 200, scenario=NORMAL, map=map-v1"
+                   },
+                   {
+                       "name":  "home overview endpoint",
+                       "pass":  true,
+                       "evidence":  "HTTP 200"
+                   },
+                   {
+                       "name":  "admin login",
+                       "pass":  true,
+                       "evidence":  "JWT issued (value not printed)"
+                   },
+                   {
+                       "name":  "admin dashboard endpoint",
+                       "pass":  true,
+                       "evidence":  "HTTP 200"
+                   },
+                   {
+                       "name":  "frontend has no DB endpoint or credentials",
+                       "pass":  true,
+                       "evidence":  "matches=0"
+                   },
+                   {
+                       "name":  "read config before restart",
+                       "pass":  true,
+                       "evidence":  "scenario=NORMAL, thresholds=61/80, map=map-v1"
+                   },
+                   {
+                       "name":  "write scenario/threshold/map",
+                       "pass":  true,
+                       "evidence":  "scenario=200, thresholds=200, map=200, expectedMapVersion=map-v2"
+                   },
+                   {
+                       "name":  "stop recorded backend",
+                       "pass":  true,
+                       "evidence":  "exit=0"
+                   },
+                   {
+                       "name":  "restart backend",
+                       "pass":  true,
+                       "evidence":  "exit=0, health=True"
+                   },
+                   {
+                       "name":  "scenario survives restart",
+                       "pass":  true,
+                       "evidence":  "expected=WEEKEND_PEAK/MOCK, actual=WEEKEND_PEAK/MOCK"
+                   },
+                   {
+                       "name":  "thresholds survive restart",
+                       "pass":  true,
+                       "evidence":  "expected=62/81, actual=62/81"
+                   },
+                   {
+                       "name":  "map config survives restart",
+                       "pass":  true,
+                       "evidence":  "expectedVersion=map-v2, actualVersion=map-v2, background=/assets/park-map.png"
+                   },
+                   {
+                       "name":  "demo reset (is_demo only)",
+                       "pass":  true,
+                       "evidence":  "exit=0; see console summary for before/after counts"
+                   },
+                   {
+                       "name":  "baseline scenario after reset",
+                       "pass":  true,
+                       "evidence":  "scenario=NORMAL/MOCK"
+                   },
+                   {
+                       "name":  "baseline thresholds after reset",
+                       "pass":  true,
+                       "evidence":  "thresholds=61/80"
+                   },
+                   {
+                       "name":  "baseline map after reset",
+                       "pass":  true,
+                       "evidence":  "map=map-v1"
+                   }
+               ],
+    "notes":  [
+                  "WeChat devtools urlCheck=False is a development-only setting; production requires a legal HTTPS request domain."
+              ],
+    "unexecuted":  [
+                       "External hosting / cloud deployment",
+                       "HTTPS certificate and legal request domain configuration",
+                       "WeChat devtools and real-device run",
+                       "Production MySQL instance and backup policy",
+                       "Load balancer / reverse proxy in front of the backend",
+                       "Monitoring and alerting integration"
+                   ],
+    "manualChecks":  [
+                         {
+                             "name":  "admin backend-unreachable degradation",
+                             "pass":  true,
+                             "evidence":  "Backend 8081 stopped; http://localhost:5174 login shows 服务暂时不可用，请稍后重试; login form and retry remain visible; no white screen",
+                             "screenshot":  "c:\\Users\\Daming\\AppData\\Local\\Temp\\trae\\screenshots\\error_state.jpg"
+                         }
+                     ],
+    "deploymentPackage":  "dist\\deploy\\snow-valley-deploy-20261208-193712 (zip + MANIFEST, not published)"
+}

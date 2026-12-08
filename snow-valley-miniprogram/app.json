@@ -1,0 +1,66 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/map/index",
+    "pages/attraction/list",
+    "pages/attraction/detail",
+    "pages/route/select",
+    "pages/route/result",
+    "pages/route/detail",
+    "pages/route/saved",
+    "pages/crowd/heatmap",
+    "pages/user/index",
+    "pages/favorite/list",
+    "pages/route/history",
+    "pages/feedback/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "雪谷智游",
+    "navigationBarBackgroundColor": "#0f172a",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fa",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#6b7280",
+    "selectedColor": "#2563eb",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/map/index",
+        "text": "地图"
+      },
+      {
+        "pagePath": "pages/route/select",
+        "text": "智能路线"
+      },
+      {
+        "pagePath": "pages/user/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "networkTimeout": {
+    "request": 10000,
+    "downloadFile": 10000,
+    "uploadFile": 10000,
+    "connectSocket": 10000
+  },
+  "usingComponents": {
+    "loading": "/components/loading/index",
+    "empty-state": "/components/empty-state/index",
+    "error-state": "/components/error-state/index",
+    "crowd-level": "/components/crowd-level/index",
+    "wait-time": "/components/wait-time/index",
+    "attraction-card": "/components/attraction-card/index",
+    "route-card": "/components/route-card/index",
+    "heat-legend": "/components/heat-legend/index"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

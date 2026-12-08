@@ -1,0 +1,93 @@
+<view class="container safe-bottom saved-page">
+  <loading wx:if="{{loading}}" visible="{{true}}" text="正在读取历史快照" />
+  <error-state wx:elif="{{error}}" message="{{error}}" bind:retry="onRetry" />
+
+  <block wx:elif="{{detail}}">
+    <view class="saved-head">
+      <view class="saved-head__main">
+        <view class="page-title">{{detail.routeName}}</view>
+        <view class="page-desc">历史路线快照 · 保存于 {{detail.createdAt || '未知时间'}}</view>
+      </view>
+      <text class="saved-badge">{{preferenceLabel}}</text>
+    </view>
+
+    <view class="card metrics-card">
+      <view class="metric">
+        <text class="metric__label">总等待</text>
+        <text class="metric__value">{{waitText}}</text>
+      </view>
+      <view class="metric">
+        <text class="metric__label">总步行</text>
+        <text class="metric__value">{{walkText}}</text>
+      </view>
+      <view class="metric">
+        <text class="metric__label">拥挤成本</text>
+        <text class="metric__value">{{crowdText}}</text>
+      </view>
+      <view class="metric">
+        <text class="metric__label">综合评分</text>
+        <text class="metric__value">{{costText}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="section-title">项目顺序与当时分钟</text>
+      <view class="stop-list">
+        <view wx:for="{{stops}}" wx:key="id" class="stop">
+          <text class="stop__seq">{{item.sequence}}</text>
+          <view class="stop__main">
+            <view class="stop__head">
+              <text class="stop__name">{{item.name}}</text>
+              <text class="stop__state {{item.available ? 'stop__state--ok' : 'stop__state--off'}}">{{item.availabilityText}}</text>
+            </view>
+            <view class="stop__area">{{item.areaCode ? item.areaCode + ' ' : ''}}{{item.areaName || '区域未知'}}</view>
+            <view class="stop__meta">
+              <text>{{item.waitText}}</text>
+              <text>{{item.walkText}}</text>
+              <text>拥挤 {{item.crowdLabel}}</text>
+              <text>{{item.qualityText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="section-title">快照元信息</text>
+      <view class="row"><text class="row__label">数据来源</text><text class="row__value">{{sourceText}}</text></view>
+      <view class="row"><text class="row__label">场景</text><text class="row__value">{{scenarioText}}</text></view>
+      <view class="row"><text class="row__label">计算时间</text><text class="row__value">{{detail.computedAt || '--'}}</text></view>
+      <view class="row"><text class="row__label">保存时间</text><text class="row__value">{{detail.createdAt || '--'}}</text></view>
+      <view class="row"><text class="row__label">出发与预算</text><text class="row__value">{{startAreaText}} · {{detail.maxDuration}} 分钟</text></view>
+      <view class="row"><text class="row__label">路网版本</text><text class="row__value">{{detail.graphVersion || '--'}}</text></view>
+      <view class="row"><text class="row__label">算法版本</text><text class="row__value">{{detail.algorithmVersion || '--'}}</text></view>
+      <view class="row"><text class="row__label">路线编号</text><text class="row__value">{{detail.id}}</text></view>
+    </view>
+
+    <view class="note-card">
+      <text class="note-card__title">旧快照不会被当前数据改写</text>
+      <text class="note-card__text">页面始终展示保存时的分钟、顺序、场景、来源与版本。项目当前不可用时仅追加状态提示，历史数值保持不变。</text>
+    </view>
+
+    <view wx:if="{{replanError}}" class="error-panel">
+      <view class="error-panel__title">{{replanError.title}}</view>
+      <view class="error-panel__message">{{replanError.message}}</view>
+      <view wx:if="{{replanError.detail}}" class="error-panel__detail">{{replanError.detail}}</view>
+      <view wx:if="{{replanError.notes.length}}" class="error-panel__notes">
+        <view wx:for="{{replanError.notes}}" wx:key="*this" class="error-panel__note">· {{item}}</view>
+      </view>
+      <view class="error-panel__keep">旧快照仍保持不变，可调整条件后到智能路线重新生成。</view>
+    </view>
+
+    <button
+      class="btn btn--primary btn--block action-btn"
+      loading="{{replanning}}"
+      disabled="{{replanning}}"
+      bindtap="onReplan"
+    >{{replanning ? '正在重新规划…' : '按此快照重新规划'}}</button>
+    <view class="action-hint">重新规划会用当前排队与客流重新计算，并打开新的结果页；不会修改本条历史记录。</view>
+
+    <button class="btn btn--ghost btn--block action-btn" bindtap="goHistory">返回历史列表</button>
+    <button class="btn btn--ghost btn--block action-btn" bindtap="goRoute">前往智能路线</button>
+  </block>
+</view>

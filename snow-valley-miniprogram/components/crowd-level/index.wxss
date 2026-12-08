@@ -1,0 +1,43 @@
+.crowd {
+  display: inline-flex;
+  align-items: center;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+.crowd__value {
+  margin-left: 8rpx;
+  opacity: 0.85;
+}
+
+.crowd--compact {
+  padding: 2rpx 10rpx;
+  font-size: 20rpx;
+}
+
+.crowd--smooth {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.crowd--moderate {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.crowd--crowded {
+  color: #c2410c;
+  background: #ffedd5;
+}
+
+.crowd--high {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.crowd--unknown {
+  color: #6b7280;
+  background: #f3f4f6;
+}

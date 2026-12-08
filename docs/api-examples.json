@@ -1,0 +1,1350 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "date": "2026-12-07",
+    "baseUrl": "http://localhost:8080/api/v1",
+    "conventions": {
+      "envelope": ["code", "message", "data", "timestamp"],
+      "timestampUnit": "epoch-ms",
+      "businessTimeZone": "Asia/Shanghai",
+      "businessTimeFormat": "yyyy-MM-dd HH:mm:ss",
+      "bigintAsString": true,
+      "pageResultFields": ["total", "list", "pageNum", "pageSize", "pages"],
+      "demoDataSources": ["MOCK", "MANUAL"]
+    },
+    "notes": [
+      "所有示例共享同一组演示数据：区域 1—6 对应 R01—R06，项目 101—105。",
+      "timestamp 1796625000000 对应 2026-12-07 14:30:00（Asia/Shanghai）。",
+      "示例中的排队与客流数据均为演示假设，不代表真实监测或实测结果。",
+      "步骤 07 只实现静态园区与项目字段；动态客流/等待字段返回 null，dataQuality 为 UNKNOWN。"
+    ]
+  },
+
+  "guestSession": {
+    "request": {
+      "method": "POST",
+      "path": "/guest/session",
+      "body": {
+        "nickname": "演示游客"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "guestId": "1001",
+        "token": "eyJhbGciOiJIUzI1NiJ9.guest-1001.signature",
+        "tokenType": "Bearer",
+        "expiresIn": 7200
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "homeOverview": {
+    "request": {
+      "method": "GET",
+      "path": "/home/overview"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "park": {
+          "id": "1",
+          "parkName": "雪谷智游冰雪主题园区",
+          "description": "原型演示园区，区域划分与平面图为示例设计。",
+          "coverUrl": "/assets/park-cover.png",
+          "openStatus": 1,
+          "currentScenarioId": "WEEKEND_PEAK",
+          "currentDataSource": "MOCK",
+          "mapConfigVersion": "map-v1",
+          "scenarioRevision": 3
+        },
+        "crowd": {
+          "scenarioId": "WEEKEND_PEAK",
+          "dataSource": "MOCK",
+          "snapshotTime": "2026-12-07 14:30:00",
+          "totalVisitors": 580,
+          "avgCrowdIndex": 52.5,
+          "maxCrowdIndex": 75.0,
+          "crowdedAreaCount": 1,
+          "level": "MODERATE",
+          "note": "当前为模拟场景 WEEKEND_PEAK，数据来源 MOCK"
+        },
+        "notices": [
+          {
+            "id": "9001",
+            "title": "周末客流提示",
+            "content": "冰雪娱乐区当前客流较高，建议错峰游玩。",
+            "status": 1,
+            "publishTime": "2026-12-07 09:00:00",
+            "createdBy": "admin"
+          }
+        ],
+        "hotAttractions": [
+          {
+            "id": "101",
+            "areaId": "2",
+            "areaCode": "R02",
+            "areaName": "冰雪娱乐区",
+            "name": "冰雪滑梯",
+            "category": "冰雪娱乐",
+            "imageUrl": "/assets/attractions/101.png",
+            "posX": 320.5,
+            "posY": 210.0,
+            "status": 1,
+            "sortWeight": 100,
+            "waitMinutes": 25,
+            "crowdLevel": "CROWDED",
+            "crowdIndex": 75.0,
+            "isFavorite": false,
+            "dataQuality": "KNOWN",
+            "dataSource": "MOCK",
+            "recordTime": "2026-12-07 14:25:00"
+          },
+          {
+            "id": "103",
+            "areaId": "2",
+            "areaCode": "R02",
+            "areaName": "冰雪娱乐区",
+            "name": "雪圈滑道",
+            "category": "冰雪娱乐",
+            "imageUrl": "/assets/attractions/103.png",
+            "posX": 360.0,
+            "posY": 240.0,
+            "status": 1,
+            "sortWeight": 90,
+            "waitMinutes": 30,
+            "crowdLevel": "CROWDED",
+            "crowdIndex": 75.0,
+            "isFavorite": false,
+            "dataQuality": "KNOWN",
+            "dataSource": "MOCK",
+            "recordTime": "2026-12-07 14:25:00"
+          }
+        ],
+        "recommendedRoute": {
+          "routeName": "综合体验推荐路线",
+          "appliedPreference": "BALANCED",
+          "totalWaitMinutes": 35,
+          "totalWalkMinutes": 11,
+          "crowdCost": 0.42,
+          "totalCost": 0.51,
+          "reason": "按综合体验权重，等待、步行与拥挤暴露的加权成本最低",
+          "budgetNote": "预算仅含等待与步行，不含体验时长和返程",
+          "attractions": [
+            {
+              "id": "102",
+              "name": "冰雕观赏区",
+              "areaId": "4",
+              "areaCode": "R04",
+              "areaName": "冰雕观赏区",
+              "sequence": 1,
+              "waitMinutes": 10,
+              "crowdIndex": 30.0,
+              "crowdLevel": "SMOOTH",
+              "crowdLevelIndex": 30,
+              "walkMinutesFromPrevious": 5,
+              "dataQuality": "KNOWN"
+            },
+            {
+              "id": "101",
+              "name": "冰雪滑梯",
+              "areaId": "2",
+              "areaCode": "R02",
+              "areaName": "冰雪娱乐区",
+              "sequence": 2,
+              "waitMinutes": 25,
+              "crowdIndex": 75.0,
+              "crowdLevel": "CROWDED",
+              "crowdLevelIndex": 75,
+              "walkMinutesFromPrevious": 6,
+              "dataQuality": "KNOWN"
+            }
+          ]
+        }
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "crowdAreas": {
+    "request": {
+      "method": "GET",
+      "path": "/crowd/areas?scenarioId=WEEKEND_PEAK"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "scenarioId": "WEEKEND_PEAK",
+        "dataSource": "MOCK",
+        "snapshotTime": "2026-12-07 14:30:00",
+        "areas": [
+          {
+            "areaId": "1",
+            "areaCode": "R01",
+            "areaName": "园区入口区",
+            "visitorCount": 80,
+            "crowdIndex": 40.0,
+            "crowdLevelIndex": 40,
+            "crowdLevel": "MODERATE",
+            "dataQuality": "KNOWN",
+            "dataSource": "MOCK",
+            "scenarioId": "WEEKEND_PEAK",
+            "recordTime": "2026-12-07 14:30:00"
+          },
+          {
+            "areaId": "2",
+            "areaCode": "R02",
+            "areaName": "冰雪娱乐区",
+            "visitorCount": 150,
+            "crowdIndex": 75.0,
+            "crowdLevelIndex": 75,
+            "crowdLevel": "CROWDED",
+            "dataQuality": "KNOWN",
+            "dataSource": "MOCK",
+            "scenarioId": "WEEKEND_PEAK",
+            "recordTime": "2026-12-07 14:30:00"
+          },
+          {
+            "areaId": "3",
+            "areaCode": "R03",
+            "areaName": "滑雪体验区",
+            "visitorCount": 120,
+            "crowdIndex": 60.0,
+            "crowdLevelIndex": 60,
+            "crowdLevel": "MODERATE",
+            "dataQuality": "KNOWN",
+            "dataSource": "MOCK",
+            "scenarioId": "WEEKEND_PEAK",
+            "recordTime": "2026-12-07 14:30:00"
+          },
+          {
+            "areaId": "4",
+            "areaCode": "R04",
+            "areaName": "冰雕观赏区",
+            "visitorCount": 60,
+            "crowdIndex": 30.0,
+            "crowdLevelIndex": 30,
+            "crowdLevel": "SMOOTH",
+            "dataQuality": "KNOWN",
+            "dataSource": "MOCK",
+            "scenarioId": "WEEKEND_PEAK",
+            "recordTime": "2026-12-07 14:30:00"
+          },
+          {
+            "areaId": "5",
+            "areaCode": "R05",
+            "areaName": "亲子互动区",
+            "visitorCount": 120,
+            "crowdIndex": 60.0,
+            "crowdLevelIndex": 60,
+            "crowdLevel": "MODERATE",
+            "dataQuality": "KNOWN",
+            "dataSource": "MOCK",
+            "scenarioId": "WEEKEND_PEAK",
+            "recordTime": "2026-12-07 14:30:00"
+          },
+          {
+            "areaId": "6",
+            "areaCode": "R06",
+            "areaName": "休息服务区",
+            "visitorCount": 50,
+            "crowdIndex": 50.0,
+            "crowdLevelIndex": 50,
+            "crowdLevel": "MODERATE",
+            "dataQuality": "KNOWN",
+            "dataSource": "MOCK",
+            "scenarioId": "WEEKEND_PEAK",
+            "recordTime": "2026-12-07 14:30:00"
+          }
+        ],
+        "notes": [
+          "区域人数为模拟快照，区域之间存在通行重叠，合计值仅用于演示。"
+        ]
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "recommendOk": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/recommend",
+      "body": {
+        "startAreaId": "1",
+        "attractionIds": ["101", "102"],
+        "preference": "BALANCED",
+        "maxDuration": 180
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "routes": [
+          {
+            "routeName": "综合体验推荐路线",
+            "appliedPreference": "BALANCED",
+            "totalWaitMinutes": 35,
+            "totalWalkMinutes": 11,
+            "crowdCost": 0.42,
+            "totalCost": 0.51,
+            "reason": "按综合体验权重，等待、步行与拥挤暴露的加权成本最低",
+            "budgetNote": "预算仅含等待与步行，不含体验时长和返程",
+            "attractions": [
+              {
+                "id": "102",
+                "name": "冰雕观赏区",
+                "areaId": "4",
+                "areaCode": "R04",
+                "areaName": "冰雕观赏区",
+                "sequence": 1,
+                "waitMinutes": 10,
+                "crowdIndex": 30.0,
+                "crowdLevel": "SMOOTH",
+                "crowdLevelIndex": 30,
+                "walkMinutesFromPrevious": 5,
+                "dataQuality": "KNOWN"
+              },
+              {
+                "id": "101",
+                "name": "冰雪滑梯",
+                "areaId": "2",
+                "areaCode": "R02",
+                "areaName": "冰雪娱乐区",
+                "sequence": 2,
+                "waitMinutes": 25,
+                "crowdIndex": 75.0,
+                "crowdLevel": "CROWDED",
+                "crowdLevelIndex": 75,
+                "walkMinutesFromPrevious": 6,
+                "dataQuality": "KNOWN"
+              }
+            ]
+          },
+          {
+            "routeName": "少排队推荐路线",
+            "appliedPreference": "LESS_QUEUE",
+            "totalWaitMinutes": 35,
+            "totalWalkMinutes": 17,
+            "crowdCost": 0.55,
+            "totalCost": 0.47,
+            "reason": "按少排队权重重排；等待总和与顺序无关，差异来自步行与拥挤暴露的加权",
+            "budgetNote": "预算仅含等待与步行，不含体验时长和返程",
+            "attractions": [
+              {
+                "id": "101",
+                "name": "冰雪滑梯",
+                "areaId": "2",
+                "areaCode": "R02",
+                "areaName": "冰雪娱乐区",
+                "sequence": 1,
+                "waitMinutes": 25,
+                "crowdIndex": 75.0,
+                "crowdLevel": "CROWDED",
+                "crowdLevelIndex": 75,
+                "walkMinutesFromPrevious": 3,
+                "dataQuality": "KNOWN"
+              },
+              {
+                "id": "102",
+                "name": "冰雕观赏区",
+                "areaId": "4",
+                "areaCode": "R04",
+                "areaName": "冰雕观赏区",
+                "sequence": 2,
+                "waitMinutes": 10,
+                "crowdIndex": 30.0,
+                "crowdLevel": "SMOOTH",
+                "crowdLevelIndex": 30,
+                "walkMinutesFromPrevious": 14,
+                "dataQuality": "KNOWN"
+              }
+            ]
+          }
+        ],
+        "dataSource": "MOCK",
+        "scenarioId": "WEEKEND_PEAK",
+        "computedAt": "2026-12-07 14:30:00",
+        "algorithmVersion": "route-v1",
+        "graphVersion": "park-graph-v1",
+        "candidateCount": 2,
+        "searchLimitReached": false,
+        "degraded": false,
+        "degradationNotes": [],
+        "droppedDuplicateIds": [],
+        "deduplicated": false
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "recommendDeduplicated": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/recommend",
+      "body": {
+        "startAreaId": "1",
+        "attractionIds": ["102", "101", "102"],
+        "preference": "LESS_WALK",
+        "maxDuration": 120
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "routes": [
+          {
+            "routeName": "少走路推荐路线",
+            "appliedPreference": "LESS_WALK",
+            "totalWaitMinutes": 35,
+            "totalWalkMinutes": 11,
+            "crowdCost": 0.42,
+            "totalCost": 0.33,
+            "reason": "当前数据下三种偏好得到相同项目顺序，仅展示一条",
+            "budgetNote": "预算仅含等待与步行，不含体验时长和返程",
+            "attractions": [
+              {
+                "id": "102",
+                "name": "冰雕观赏区",
+                "areaId": "4",
+                "areaCode": "R04",
+                "areaName": "冰雕观赏区",
+                "sequence": 1,
+                "waitMinutes": 10,
+                "crowdIndex": 30.0,
+                "crowdLevel": "SMOOTH",
+                "crowdLevelIndex": 30,
+                "walkMinutesFromPrevious": 5,
+                "dataQuality": "KNOWN"
+              },
+              {
+                "id": "101",
+                "name": "冰雪滑梯",
+                "areaId": "2",
+                "areaCode": "R02",
+                "areaName": "冰雪娱乐区",
+                "sequence": 2,
+                "waitMinutes": 25,
+                "crowdIndex": 75.0,
+                "crowdLevel": "CROWDED",
+                "crowdLevelIndex": 75,
+                "walkMinutesFromPrevious": 6,
+                "dataQuality": "KNOWN"
+              }
+            ]
+          }
+        ],
+        "dataSource": "MOCK",
+        "scenarioId": "WEEKEND_PEAK",
+        "computedAt": "2026-12-07 14:30:00",
+        "algorithmVersion": "route-v1",
+        "graphVersion": "park-graph-v1",
+        "candidateCount": 2,
+        "searchLimitReached": false,
+        "degraded": false,
+        "degradationNotes": [],
+        "droppedDuplicateIds": ["102"],
+        "deduplicated": true
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "recommendDegraded": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/recommend",
+      "body": {
+        "startAreaId": "1",
+        "attractionIds": ["101", "103"],
+        "preference": "AVOID_CROWD",
+        "maxDuration": 180
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "routes": [
+          {
+            "routeName": "避开拥挤推荐路线",
+            "appliedPreference": "AVOID_CROWD",
+            "totalWaitMinutes": 25,
+            "totalWalkMinutes": 10,
+            "crowdCost": 0.35,
+            "totalCost": 0.29,
+            "reason": "按避开拥挤权重计算；项目 103 缺少排队数据，按 0 分钟计并标记未知",
+            "budgetNote": "预算仅含等待与步行，不含体验时长和返程",
+            "attractions": [
+              {
+                "id": "101",
+                "name": "冰雪滑梯",
+                "areaId": "2",
+                "areaCode": "R02",
+                "areaName": "冰雪娱乐区",
+                "sequence": 1,
+                "waitMinutes": 25,
+                "crowdIndex": 75.0,
+                "crowdLevel": "CROWDED",
+                "crowdLevelIndex": 75,
+                "walkMinutesFromPrevious": 3,
+                "dataQuality": "KNOWN"
+              },
+              {
+                "id": "103",
+                "name": "雪圈滑道",
+                "areaId": "2",
+                "areaCode": "R02",
+                "areaName": "冰雪娱乐区",
+                "sequence": 2,
+                "waitMinutes": null,
+                "crowdIndex": 75.0,
+                "crowdLevel": "CROWDED",
+                "crowdLevelIndex": 75,
+                "walkMinutesFromPrevious": 7,
+                "dataQuality": "UNKNOWN"
+              }
+            ]
+          }
+        ],
+        "dataSource": "MOCK",
+        "scenarioId": "WEEKEND_PEAK",
+        "computedAt": "2026-12-07 14:30:00",
+        "algorithmVersion": "route-v1",
+        "graphVersion": "park-graph-v1",
+        "candidateCount": 2,
+        "searchLimitReached": false,
+        "degraded": true,
+        "degradationNotes": [
+          "项目 103 缺少当前场景排队数据，等待时间按 0 分钟计并标记 UNKNOWN"
+        ],
+        "droppedDuplicateIds": [],
+        "deduplicated": false
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "recommendNoRoute": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/recommend",
+      "body": {
+        "startAreaId": "1",
+        "attractionIds": ["101", "102"],
+        "preference": "BALANCED",
+        "maxDuration": 30
+      }
+    },
+    "response": {
+      "code": 1002,
+      "message": "当前时长内无法完成所选项目，请调整时长或减少项目",
+      "data": {
+        "routes": [],
+        "dataSource": "MOCK",
+        "scenarioId": "WEEKEND_PEAK",
+        "computedAt": "2026-12-07 14:30:00",
+        "algorithmVersion": "route-v1",
+        "graphVersion": "park-graph-v1",
+        "candidateCount": 0,
+        "searchLimitReached": false,
+        "degraded": false,
+        "degradationNotes": ["最短可行耗时 46 分钟，超过预算 30 分钟"],
+        "droppedDuplicateIds": [],
+        "deduplicated": false
+      },
+      "httpStatus": 200,
+      "timestamp": 1796625000000
+    }
+  },
+
+  "recommendErrorClosed": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/recommend",
+      "body": {
+        "startAreaId": "1",
+        "attractionIds": ["101", "104"],
+        "preference": "BALANCED",
+        "maxDuration": 180
+      }
+    },
+    "response": {
+      "code": 400,
+      "message": "存在不可参与推荐的项目：104",
+      "data": {
+        "invalidItems": [
+          {
+            "attractionId": "104",
+            "reason": "CLOSED",
+            "message": "项目已关闭"
+          }
+        ]
+      },
+      "httpStatus": 400,
+      "timestamp": 1796625000000
+    }
+  },
+
+  "recommendErrorUnreachable": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/recommend",
+      "body": {
+        "startAreaId": "1",
+        "attractionIds": ["101", "105"],
+        "preference": "BALANCED",
+        "maxDuration": 180
+      }
+    },
+    "response": {
+      "code": 400,
+      "message": "所选项目在当前路网中不可达",
+      "data": {
+        "invalidItems": [
+          {
+            "attractionId": "105",
+            "reason": "UNREACHABLE",
+            "message": "路网配置 park-graph-v1 中无可用路径"
+          }
+        ]
+      },
+      "httpStatus": 400,
+      "timestamp": 1796625000000
+    }
+  },
+
+  "recommendErrorTooMany": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/recommend",
+      "body": {
+        "startAreaId": "1",
+        "attractionIds": ["101", "102", "103", "104", "105", "106", "107", "108", "109"],
+        "preference": "BALANCED",
+        "maxDuration": 180
+      }
+    },
+    "response": {
+      "code": 1001,
+      "message": "项目数量超过上限 8 个，请减少选择",
+      "data": null,
+      "httpStatus": 400,
+      "timestamp": 1796625000000
+    }
+  },
+
+  "recommendErrorDuration": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/recommend",
+      "body": {
+        "startAreaId": "1",
+        "attractionIds": ["101"],
+        "preference": "BALANCED",
+        "maxDuration": 10
+      }
+    },
+    "response": {
+      "code": 400,
+      "message": "maxDuration: 必须在 30 到 480 之间",
+      "data": {
+        "fieldErrors": [
+          {
+            "field": "maxDuration",
+            "message": "必须在 30 到 480 之间"
+          }
+        ]
+      },
+      "httpStatus": 400,
+      "timestamp": 1796625000000
+    }
+  },
+
+  "saveRoute": {
+    "request": {
+      "method": "POST",
+      "path": "/routes/save",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.guest-1001.signature"
+      },
+      "body": {
+        "routeName": "综合体验推荐路线",
+        "preference": "BALANCED",
+        "startAreaId": "1",
+        "maxDuration": 180,
+        "computedAt": "2026-12-07 14:30:00",
+        "totalWaitMinutes": 35,
+        "totalWalkMinutes": 11,
+        "crowdCost": 0.42,
+        "totalCost": 0.51,
+        "attractions": [
+          {
+            "attractionId": "102",
+            "sequence": 1,
+            "waitMinutes": 10,
+            "crowdLevel": "SMOOTH"
+          },
+          {
+            "attractionId": "101",
+            "sequence": 2,
+            "waitMinutes": 25,
+            "crowdLevel": "CROWDED"
+          }
+        ]
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "7001",
+        "savedAt": "2026-12-07 14:31:10",
+        "existed": false
+      },
+      "timestamp": 1796625070000
+    }
+  },
+
+  "routeHistory": {
+    "request": {
+      "method": "GET",
+      "path": "/routes/history?pageNum=1&pageSize=10&startTime=2026-12-01 00:00:00&endTime=2026-12-07 23:59:59",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.guest-1001.signature"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "total": 1,
+        "list": [
+          {
+            "id": "7001",
+            "routeName": "综合体验推荐路线",
+            "preference": "BALANCED",
+            "totalWaitMinutes": 35,
+            "totalWalkMinutes": 11,
+            "totalCost": 0.51,
+            "startAreaId": "1",
+            "maxDuration": 180,
+            "computedAt": "2026-12-07 14:30:00",
+            "createdAt": "2026-12-07 14:31:10"
+          }
+        ],
+        "pageNum": 1,
+        "pageSize": 10,
+        "pages": 1
+      },
+      "timestamp": 1796625070000
+    }
+  },
+
+  "favorites": {
+    "request": {
+      "method": "GET",
+      "path": "/favorites?pageNum=1&pageSize=10",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.guest-1001.signature"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "total": 1,
+        "list": [
+          {
+            "id": "6001",
+            "attractionId": "101",
+            "attractionName": "冰雪滑梯",
+            "imageUrl": "/assets/attractions/101.png",
+            "areaName": "冰雪娱乐区",
+            "waitMinutes": 25,
+            "crowdLevel": "CROWDED",
+            "createdAt": "2026-12-07 14:20:00"
+          }
+        ],
+        "pageNum": 1,
+        "pageSize": 10,
+        "pages": 1
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "feedback": {
+    "request": {
+      "method": "POST",
+      "path": "/feedback",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.guest-1001.signature"
+      },
+      "body": {
+        "content": "建议增加母婴室位置标注。",
+        "contact": "demo@example.com"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "8001",
+        "status": 0,
+        "createdAt": "2026-12-07 14:32:00"
+      },
+      "timestamp": 1796625120000
+    }
+  },
+
+  "adminLogin": {
+    "request": {
+      "method": "POST",
+      "path": "/admin/login",
+      "body": {
+        "username": "admin",
+        "password": "Demo@123456"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "adminId": "1",
+        "username": "admin",
+        "role": "ADMIN_MANAGE",
+        "token": "eyJhbGciOiJIUzI1NiJ9.admin-1.signature",
+        "tokenType": "Bearer",
+        "expiresIn": 28800
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "dashboard": {
+    "request": {
+      "method": "GET",
+      "path": "/admin/dashboard",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.admin-1.signature"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "scenarioId": "WEEKEND_PEAK",
+        "dataSource": "MOCK",
+        "snapshotTime": "2026-12-07 14:30:00",
+        "kpi": {
+          "totalVisitors": 580,
+          "avgCrowdIndex": 52.5,
+          "crowdedAreaCount": 1,
+          "openAttractionCount": 4,
+          "avgWaitMinutes": 20.0,
+          "activeWarningCount": 1,
+          "todayVisitors": null
+        },
+        "areaRanking": [
+          {
+            "areaId": "2",
+            "areaName": "冰雪娱乐区",
+            "visitorCount": 150,
+            "crowdIndex": 75.0,
+            "crowdLevel": "CROWDED"
+          },
+          {
+            "areaId": "5",
+            "areaName": "亲子互动区",
+            "visitorCount": 120,
+            "crowdIndex": 60.0,
+            "crowdLevel": "MODERATE"
+          }
+        ],
+        "waitRanking": [
+          {
+            "attractionId": "103",
+            "name": "雪圈滑道",
+            "waitMinutes": 30
+          },
+          {
+            "attractionId": "101",
+            "name": "冰雪滑梯",
+            "waitMinutes": 25
+          }
+        ],
+        "crowdTrend": [
+          {
+            "bucket": "2026-12-07 14:00",
+            "areaId": null,
+            "avgVisitors": 520.0,
+            "avgCrowdIndex": 50.2,
+            "maxCrowdIndex": 72.0
+          },
+          {
+            "bucket": "2026-12-07 14:30",
+            "areaId": null,
+            "avgVisitors": 580.0,
+            "avgCrowdIndex": 52.5,
+            "maxCrowdIndex": 75.0
+          }
+        ],
+        "warningSummary": {
+          "unhandled": 1,
+          "yellow": 1,
+          "red": 0
+        },
+        "notes": [
+          "今日入园人数暂无数据：当前仅有区域人数快照，不做累计。",
+          "当前为模拟场景 WEEKEND_PEAK，数据来源 MOCK。"
+        ]
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "crowdReport": {
+    "request": {
+      "method": "POST",
+      "path": "/admin/crowd",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.admin-1.signature"
+      },
+      "body": {
+        "areaId": "2",
+        "visitorCount": 150,
+        "dataSource": "MOCK",
+        "scenarioId": "WEEKEND_PEAK",
+        "recordTime": "2026-12-07 14:30:00"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "recordId": "3001",
+        "areaId": "2",
+        "visitorCount": 150,
+        "crowdIndex": 75.0,
+        "crowdLevelIndex": 75,
+        "crowdLevel": "CROWDED",
+        "warningCreated": true,
+        "warning": {
+          "id": "4001",
+          "areaId": "2",
+          "areaCode": "R02",
+          "areaName": "冰雪娱乐区",
+          "level": "YELLOW",
+          "crowdIndex": 75.0,
+          "status": 0,
+          "triggerTime": "2026-12-07 14:30:00",
+          "lastOverTime": "2026-12-07 14:30:00",
+          "handledBy": null,
+          "handledTime": null,
+          "handleReason": null,
+          "notice": null,
+          "scenarioId": "WEEKEND_PEAK",
+          "dataSource": "MOCK"
+        },
+        "recordTime": "2026-12-07 14:30:00"
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "queueReport": {
+    "request": {
+      "method": "POST",
+      "path": "/admin/queue",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.admin-1.signature"
+      },
+      "body": {
+        "attractionId": "101",
+        "waitingMinutes": 25,
+        "dataSource": "MOCK",
+        "scenarioId": "WEEKEND_PEAK",
+        "recordTime": "2026-12-07 14:25:00"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "5001",
+        "attractionId": "101",
+        "attractionName": "冰雪滑梯",
+        "waitingMinutes": 25,
+        "dataSource": "MOCK",
+        "scenarioId": "WEEKEND_PEAK",
+        "recordTime": "2026-12-07 14:25:00",
+        "createdBy": "admin"
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "warningHandle": {
+    "request": {
+      "method": "PUT",
+      "path": "/admin/warnings/{id}",
+      "pathParams": {
+        "id": "4001"
+      },
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.admin-1.signature"
+      },
+      "body": {
+        "action": "HANDLE",
+        "handleReason": "现场已疏导，客流回落",
+        "publishNotice": true,
+        "noticeTitle": "冰雪娱乐区客流引导",
+        "noticeContent": "冰雪娱乐区客流较高，建议先前往冰雕观赏区。"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "id": "4001",
+        "areaId": "2",
+        "areaCode": "R02",
+        "areaName": "冰雪娱乐区",
+        "level": "YELLOW",
+        "crowdIndex": 75.0,
+        "status": 1,
+        "triggerTime": "2026-12-07 14:30:00",
+        "lastOverTime": "2026-12-07 14:35:00",
+        "handledBy": "admin",
+        "handledTime": "2026-12-07 14:36:00",
+        "handleReason": "现场已疏导，客流回落",
+        "notice": "冰雪娱乐区客流较高，建议先前往冰雕观赏区。",
+        "scenarioId": "WEEKEND_PEAK",
+        "dataSource": "MOCK"
+      },
+      "timestamp": 1796625360000
+    }
+  },
+
+  "scenarioSwitch": {
+    "request": {
+      "method": "PUT",
+      "path": "/admin/scenario",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.admin-1.signature"
+      },
+      "body": {
+        "scenarioId": "HOLIDAY_JAM",
+        "dataSource": "MOCK"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "currentScenarioId": "HOLIDAY_JAM",
+        "currentDataSource": "MOCK",
+        "scenarioRevision": 4,
+        "updatedAt": "2026-12-07 14:40:00",
+        "availableScenarios": [
+          {
+            "scenarioId": "NORMAL",
+            "name": "普通客流",
+            "description": "多数区域畅通或适中",
+            "dataSource": "MOCK",
+            "recordCount": 6,
+            "ready": true
+          },
+          {
+            "scenarioId": "WEEKEND_PEAK",
+            "name": "周末高峰",
+            "description": "部分区域拥挤",
+            "dataSource": "MOCK",
+            "recordCount": 6,
+            "ready": true
+          },
+          {
+            "scenarioId": "HOLIDAY_JAM",
+            "name": "节假日拥堵",
+            "description": "出现红色预警",
+            "dataSource": "MOCK",
+            "recordCount": 6,
+            "ready": true
+          }
+        ]
+      },
+      "timestamp": 1796625600000
+    }
+  },
+
+  "thresholds": {
+    "request": {
+      "method": "PUT",
+      "path": "/admin/settings/thresholds",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.admin-1.signature"
+      },
+      "body": {
+        "yellow": 61,
+        "red": 85
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "warning": {
+          "yellow": 61,
+          "red": 85
+        },
+        "colorBands": [
+          {
+            "level": "SMOOTH",
+            "minIndex": 0,
+            "maxIndex": 30,
+            "color": "#52C41A"
+          },
+          {
+            "level": "MODERATE",
+            "minIndex": 31,
+            "maxIndex": 60,
+            "color": "#FADB14"
+          },
+          {
+            "level": "CROWDED",
+            "minIndex": 61,
+            "maxIndex": 80,
+            "color": "#FA8C16"
+          },
+          {
+            "level": "HIGHLY_CROWDED",
+            "minIndex": 81,
+            "maxIndex": 100,
+            "color": "#F5222D"
+          }
+        ],
+        "updatedAt": "2026-12-07 14:45:00",
+        "note": "预警阈值与热力颜色分级独立配置"
+      },
+      "timestamp": 1796625900000
+    }
+  },
+
+  "mapConfig": {
+    "request": {
+      "method": "GET",
+      "path": "/park/map"
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "version": "map-v1",
+        "backgroundUrl": "/assets/park-map.png",
+        "width": 1200,
+        "height": 900,
+        "isAssumption": true,
+        "updatedAt": "2026-12-01 10:00:00",
+        "areas": [
+          {
+            "areaId": "1",
+            "areaCode": "R01",
+            "x": 80,
+            "y": 700,
+            "width": 180,
+            "height": 140
+          },
+          {
+            "areaId": "2",
+            "areaCode": "R02",
+            "x": 300,
+            "y": 420,
+            "width": 220,
+            "height": 180
+          },
+          {
+            "areaId": "4",
+            "areaCode": "R04",
+            "x": 240,
+            "y": 180,
+            "width": 200,
+            "height": 160
+          }
+        ],
+        "attractions": [
+          {
+            "attractionId": "103",
+            "x": 380,
+            "y": 500,
+            "markerIcon": "default"
+          },
+          {
+            "attractionId": "104",
+            "x": 440,
+            "y": 540,
+            "markerIcon": "default"
+          }
+        ]
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "adminList": {
+    "request": {
+      "method": "GET",
+      "path": "/admin/areas?pageNum=1&pageSize=10",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.admin-1.signature"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "total": 1,
+        "list": [
+          {
+            "id": "2",
+            "areaCode": "R02",
+            "areaName": "冰雪娱乐区",
+            "centerX": 320.5,
+            "centerY": 210.0,
+            "capacity": 200,
+            "isOpen": 1,
+            "description": "雪圈、雪地娱乐",
+            "visitorCount": null,
+            "crowdIndex": null,
+            "crowdLevelIndex": null,
+            "crowdLevel": null,
+            "dataQuality": "UNKNOWN",
+            "dataSource": "MOCK",
+            "scenarioId": "NORMAL",
+            "recordTime": null,
+            "createTime": "2026-12-01 10:00:00",
+            "updateTime": "2026-12-07 14:30:00"
+          }
+        ],
+        "pageNum": 1,
+        "pageSize": 10,
+        "pages": 1
+      },
+      "timestamp": 1796625000000
+    }
+  },
+
+  "operationLogs": {
+    "request": {
+      "method": "GET",
+      "path": "/admin/operation-logs?pageNum=1&pageSize=10&startTime=2026-12-01 00:00:00&endTime=2026-12-07 23:59:59",
+      "headers": {
+        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.admin-1.signature"
+      }
+    },
+    "response": {
+      "code": 200,
+      "message": "success",
+      "data": {
+        "total": 2,
+        "list": [
+          {
+            "id": "10001",
+            "adminId": "1",
+            "adminUsername": "admin",
+            "operation": "CROWD_CREATE",
+            "targetType": "crowd_data",
+            "targetId": "3001",
+            "result": "SUCCESS",
+            "ip": "127.0.0.1",
+            "createdAt": "2026-12-07 14:30:00"
+          },
+          {
+            "id": "10002",
+            "adminId": "1",
+            "adminUsername": "admin",
+            "operation": "WARNING_HANDLE",
+            "targetType": "warning_record",
+            "targetId": "4001",
+            "result": "SUCCESS",
+            "ip": "127.0.0.1",
+            "createdAt": "2026-12-07 14:36:00"
+          }
+        ],
+        "pageNum": 1,
+        "pageSize": 10,
+        "pages": 1
+      },
+      "timestamp": 1796625360000
+    }
+  },
+
+  "errors": {
+    "unauthorized": {
+      "httpStatus": 401,
+      "response": {
+        "code": 401,
+        "message": "未登录或令牌已失效",
+        "data": null,
+        "timestamp": 1796625000000
+      }
+    },
+    "forbidden": {
+      "httpStatus": 403,
+      "response": {
+        "code": 403,
+        "message": "权限不足，需要管理员管理权限",
+        "data": null,
+        "timestamp": 1796625000000
+      }
+    },
+    "notFound": {
+      "httpStatus": 404,
+      "response": {
+        "code": 404,
+        "message": "区域不存在",
+        "data": null,
+        "timestamp": 1796625000000
+      }
+    },
+    "crowdInvalid": {
+      "httpStatus": 400,
+      "response": {
+        "code": 2001,
+        "message": "visitorCount: 必须为非负整数",
+        "data": {
+          "fieldErrors": [
+            {
+              "field": "visitorCount",
+              "message": "必须为非负整数"
+            }
+          ]
+        },
+        "timestamp": 1796625000000
+      }
+    },
+    "areaNotExists": {
+      "httpStatus": 200,
+      "response": {
+        "code": 2002,
+        "message": "区域不存在，请检查区域 ID",
+        "data": null,
+        "timestamp": 1796625000000
+      }
+    },
+    "serverError": {
+      "httpStatus": 500,
+      "response": {
+        "code": 500,
+        "message": "服务暂时不可用，请稍后重试",
+        "data": null,
+        "timestamp": 1796625000000
+      }
+    }
+  }
+}

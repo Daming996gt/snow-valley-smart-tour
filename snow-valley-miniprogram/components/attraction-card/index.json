@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "crowd-level": "/components/crowd-level/index",
+    "wait-time": "/components/wait-time/index"
+  }
+}

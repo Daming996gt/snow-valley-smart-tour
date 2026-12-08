@@ -1,0 +1,4 @@
+<view class="wait">
+  <text class="wait__value {{unknown ? 'wait__value--unknown' : ''}}">{{text}}</text>
+  <text wx:if="{{showTime}}" class="wait__time">{{dataTime}}</text>
+</view>

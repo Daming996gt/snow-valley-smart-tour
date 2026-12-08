@@ -1,0 +1,141 @@
+<view class="container safe-bottom detail-page">
+  <empty-state
+    wx:if="{{missing}}"
+    title="路线详情不可用"
+    description="{{missingReason}}"
+    actionText="前往智能路线"
+    bind:action="goSelect"
+  />
+
+  <block wx:else>
+    <view class="detail-head">
+      <view class="detail-head__main">
+        <view class="page-title">{{route.routeName || '推荐路线'}}</view>
+        <view class="detail-head__sub">只读推荐快照 · 第 {{index + 1}} 条方案</view>
+      </view>
+      <view class="badge-group">
+        <text wx:if="{{simplified}}" class="badge badge--amber">同序已合并</text>
+        <text wx:if="{{limited}}" class="badge">方案少于 3 条</text>
+        <text wx:if="{{degraded}}" class="badge badge--red">已降级 / 受限</text>
+      </view>
+    </view>
+
+    <view class="card metrics-card">
+      <view class="metric">
+        <text class="metric__label">总等待</text>
+        <text class="metric__value">{{waitText}}</text>
+      </view>
+      <view class="metric">
+        <text class="metric__label">总步行</text>
+        <text class="metric__value">{{walkText}}</text>
+      </view>
+      <view class="metric">
+        <text class="metric__label">拥挤成本</text>
+        <text class="metric__value">{{crowdText}}</text>
+      </view>
+      <view class="metric">
+        <text class="metric__label">综合评分</text>
+        <text class="metric__value">{{costText}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="section-title">为什么推荐</text>
+      <view class="reason">{{route.reason || '后端未返回推荐原因'}}</view>
+      <view class="budget">{{route.budgetNote || '预算仅含等待与步行，不含体验时长和返程'}}</view>
+    </view>
+
+    <view class="card map-card">
+      <view class="card__head">
+        <text class="section-title">路线示意</text>
+        <text class="section-hint">含中间区域</text>
+      </view>
+      <canvas
+        type="2d"
+        id="routeDetailCanvas"
+        class="route-canvas"
+        style="width:{{canvasWidth}}px;height:{{canvasHeight}}px;"
+      ></canvas>
+      <view wx:if="{{mapWarning}}" class="map-warning">
+        <text class="map-warning__text">{{mapWarning}}</text>
+        <button class="map-warning__btn" size="mini" bindtap="onRetryMap">重试</button>
+      </view>
+      <view class="map-caption">蓝色实线按后端完整区域序列（{{areaSequenceText}}）绘制；示意图非实测距离。</view>
+    </view>
+
+    <view class="card">
+      <view class="card__head">
+        <text class="section-title">项目顺序</text>
+        <text class="section-hint">共 {{stops.length}} 个</text>
+      </view>
+      <view class="stop-list">
+        <view wx:for="{{stops}}" wx:key="id" class="stop">
+          <text class="stop__seq">{{item.sequence}}</text>
+          <view class="stop__main">
+            <view class="stop__head">
+              <text class="stop__name">{{item.name}}</text>
+              <text class="stop__area">{{item.areaName}}</text>
+            </view>
+            <view class="stop__meta">
+              <text>{{item.waitText}}</text>
+              <text>{{item.walkText}}</text>
+              <text>拥挤 {{item.crowdText}} · {{item.crowdLevelLabel}}</text>
+              <text>{{item.qualityText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="section-title">计算口径</text>
+      <view class="row"><text class="row__label">应用偏好</text><text class="row__value">{{route.preferenceLabel}}</text></view>
+      <view class="row"><text class="row__label">本次权重</text><text class="row__value">{{weightText}}</text></view>
+      <view class="row"><text class="row__label">参考分钟</text><text class="row__value">{{referenceText}}</text></view>
+      <view class="row"><text class="row__label">拥挤暴露指数</text><text class="row__value">{{crowdExposureText}}</text></view>
+      <view class="row"><text class="row__label">区域序列</text><text class="row__value">{{areaSequenceText}}</text></view>
+    </view>
+
+    <view class="card">
+      <text class="section-title">数据快照</text>
+      <view class="row"><text class="row__label">数据来源</text><text class="row__value">{{meta.sourceText}}</text></view>
+      <view class="row"><text class="row__label">场景</text><text class="row__value">{{meta.scenarioText}}</text></view>
+      <view class="row"><text class="row__label">快照时间</text><text class="row__value">{{meta.computedAtText}}</text></view>
+      <view class="row"><text class="row__label">路网版本</text><text class="row__value">{{meta.graphVersionText}}</text></view>
+      <view class="row"><text class="row__label">算法版本</text><text class="row__value">{{meta.algorithmVersionText}}</text></view>
+      <view class="row"><text class="row__label">出发与预算</text><text class="row__value">{{startAreaText}} · {{requestSummary.maxDuration}} 分钟</text></view>
+    </view>
+
+    <view wx:if="{{dedupeNote}}" class="note-card">
+      <text class="note-card__title">方案简化</text>
+      <text class="note-card__text">{{dedupeNote}}</text>
+    </view>
+
+    <view wx:if="{{notices.length}}" class="note-card note-card--warn">
+      <text class="note-card__title">计算说明</text>
+      <view wx:for="{{notices}}" wx:key="*this" class="note-card__line">· {{item}}</view>
+    </view>
+
+    <view wx:if="{{savedId}}" class="card saved-card">
+      <view class="section-title">已保存</view>
+      <view class="row"><text class="row__label">路线编号</text><text class="row__value">{{savedId}}</text></view>
+      <view class="row"><text class="row__label">保存时间</text><text class="row__value">{{savedAt || '--'}}</text></view>
+      <view class="row"><text class="row__label">保存结果</text><text class="row__value">{{savedExisted ? '已存在，未重复写入' : '新写入历史记录'}}</text></view>
+      <button class="btn btn--ghost btn--block saved-btn" bindtap="goHistory">查看历史路线</button>
+    </view>
+
+    <view wx:if="{{saveError}}" class="note-card note-card--warn">
+      <text class="note-card__title">保存未完成</text>
+      <text class="note-card__text">{{saveError}}</text>
+    </view>
+
+    <button
+      class="btn btn--primary btn--block save-btn"
+      loading="{{saving}}"
+      disabled="{{saving || !canSave}}"
+      bindtap="onSave"
+    >{{saving ? '正在保存…' : (canSave ? (savedId ? '重新保存（同一凭据幂等）' : '保存路线') : '当前快照不可保存')}}</button>
+    <view class="save-note">{{saveNote}}</view>
+    <button class="btn btn--ghost btn--block back-btn" bindtap="goBack">返回结果</button>
+  </block>
+</view>

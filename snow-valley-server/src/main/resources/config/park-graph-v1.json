@@ -1,0 +1,44 @@
+{
+  "version": "park-graph-v1",
+  "unit": "MINUTES",
+  "description": "示意园区步行路网。边权为演示假设的步行分钟，不是像素换算或实测距离。",
+  "demoOnly": true,
+  "nodes": [
+    { "areaCode": "R01", "areaName": "园区入口区" },
+    { "areaCode": "R02", "areaName": "冰雪娱乐区" },
+    { "areaCode": "R03", "areaName": "滑雪体验区" },
+    { "areaCode": "R04", "areaName": "冰雕观赏区" },
+    { "areaCode": "R05", "areaName": "亲子互动区" },
+    { "areaCode": "R06", "areaName": "休息服务区" }
+  ],
+  "edges": [
+    { "from": "R01", "to": "R04", "minutes": 5, "bidirectional": true, "demoAssumption": false },
+    { "from": "R01", "to": "R02", "minutes": 3, "bidirectional": true, "demoAssumption": false },
+    { "from": "R04", "to": "R05", "minutes": 3, "bidirectional": true, "demoAssumption": false },
+    { "from": "R02", "to": "R05", "minutes": 4, "bidirectional": true, "demoAssumption": false },
+    { "from": "R05", "to": "R03", "minutes": 6, "bidirectional": true, "demoAssumption": false },
+    { "from": "R02", "to": "R03", "minutes": 7, "bidirectional": true, "demoAssumption": false },
+    {
+      "from": "R01",
+      "to": "R06",
+      "minutes": 4,
+      "bidirectional": true,
+      "demoAssumption": true,
+      "note": "R06 连边为步骤 11 新增演示假设"
+    },
+    {
+      "from": "R05",
+      "to": "R06",
+      "minutes": 5,
+      "bidirectional": true,
+      "demoAssumption": true,
+      "note": "R06 连边为步骤 11 新增演示假设"
+    }
+  ],
+  "notes": [
+    "原设计示例边权覆盖 R01—R05；R06 的两条连边为步骤 11 新增演示假设。",
+    "所有边均显式声明 bidirectional，不从示意图推断单向通行。",
+    "同一区域内项目之间移动记为 0 分钟；不把示意图像素换算成米。",
+    "边权单位为分钟，仅用于路线计算演示，不代表真实测绘结果。"
+  ]
+}

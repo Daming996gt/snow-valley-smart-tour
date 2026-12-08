@@ -1,0 +1,11 @@
+﻿candidateCount=5000
+searchLimitReached=True
+degraded=True
+routes=2
+searchMillis=33
+queryMillis=5
+scoreMillis=2
+totalMillis=41
+evaluatedOrders=5001
+expandedNodes=13597
+notes=åéæ°éè¾¾å°ä¸é 5000ï¼æç´¢è¢«æªæ­ï¼ç»æä¸ä»£è¡¨å¨å±æä¼

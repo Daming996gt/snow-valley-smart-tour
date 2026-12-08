@@ -1,0 +1,30 @@
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+
+# 本地环境与密钥
+.env.local
+.env.*.local
+*.local.env
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 小程序本地配置
+project.private.config.json
+
+# 日志与系统文件
+*.log
+.DS_Store
+Thumbs.db
+
+# 本地运行状态与部署包
+.run/
+dist/
+*.zip
+
+# 工具截图
+.screenshots/

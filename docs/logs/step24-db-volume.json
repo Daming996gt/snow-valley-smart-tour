@@ -1,0 +1,18 @@
+{
+  "measuredAt": "2026-12-08 17:02 (Asia/Shanghai)",
+  "note": "基线业务数据；sys_admin=2 因步骤24临时验证管理员 s24check 存在，验证结束后删除",
+  "park_info": 1,
+  "park_area": 6,
+  "attraction": 12,
+  "crowd_data": 18,
+  "queue_record": 36,
+  "route_record": 1,
+  "route_item": 2,
+  "sys_user": 1,
+  "sys_admin": 2,
+  "user_favorite": 1,
+  "warning_record": 1,
+  "system_notice": 3,
+  "feedback": 1,
+  "operation_log": 146
+}

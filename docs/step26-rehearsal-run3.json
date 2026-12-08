@@ -1,0 +1,288 @@
+{
+  "run": 3,
+  "startedAt": "2026-12-08T12:18:40.486Z",
+  "finishedAt": "2026-12-08T12:18:41.988Z",
+  "durationSeconds": 2,
+  "baseUrl": "http://127.0.0.1:8080/api/v1",
+  "database": "snow_valley_step26 (dedicated rehearsal DB)",
+  "adminUsername": "admin",
+  "summary": {
+    "total": 34,
+    "passed": 34,
+    "failed": 0
+  },
+  "scope": {
+    "executed": "后端 HTTP 接口级完整演示流程（游客端与管理端接口）",
+    "notExecuted": [
+      "微信开发者工具与真机的逐次点击",
+      "管理端浏览器逐次点击（仅复用步骤 23/25 的浏览器检查记录）",
+      "真实 DEVICE 数据、真实微信登录、消息推送、动态排队预测、地图缩放"
+    ]
+  },
+  "observations": {
+    "park": {
+      "parkName": "雪谷智游冰雪主题园区",
+      "scenarioId": "NORMAL",
+      "dataSource": "MOCK",
+      "mapConfigVersion": "map-v1",
+      "scenarioRevision": 1
+    },
+    "homeCrowd": {
+      "totalVisitors": 400,
+      "avgCrowdIndex": 37.5,
+      "level": "MODERATE",
+      "crowdedAreaCount": 0
+    },
+    "route": {
+      "routeName": "综合体验推荐路线",
+      "order": "101>107>103>105",
+      "totalWaitMinutes": 40,
+      "totalWalkMinutes": 19,
+      "crowdExposureIndex": 40,
+      "crowdCost": 0.4,
+      "totalCost": 0.7,
+      "alpha": 0.4,
+      "beta": 0.3,
+      "gamma": 0.3,
+      "tNorm": 1,
+      "dNorm": 0.59,
+      "wNorm": 0.4
+    },
+    "adminCrowd": {
+      "recordId": "13007",
+      "crowdIndex": 95,
+      "crowdLevel": "HIGHLY_CROWDED",
+      "warningId": "4002",
+      "warningLevel": "RED"
+    },
+    "replan": {
+      "totalWaitMinutes": 58,
+      "totalWalkMinutes": 19,
+      "totalCost": 0.7
+    },
+    "weekendCrowd": {
+      "totalVisitors": 613,
+      "avgCrowdIndex": 58.39,
+      "crowdedAreaCount": 3
+    },
+    "history": {
+      "routeId": "7002",
+      "savedWaitMinutes": 40,
+      "wait103": 12,
+      "scenarioId": "NORMAL",
+      "dataSource": "MOCK"
+    },
+    "algorithmRecord": {
+      "total": 35,
+      "passed": 35,
+      "failed": 0,
+      "report": "docs\\test-report-step24.md"
+    }
+  },
+  "checks": [
+    {
+      "step": "1 架构与模拟边界",
+      "name": "健康检查可用",
+      "pass": true,
+      "evidence": "HTTP 200, status=UP"
+    },
+    {
+      "step": "1 架构与模拟边界",
+      "name": "当前为演示场景与模拟来源",
+      "pass": true,
+      "evidence": "scenario=NORMAL, source=MOCK, map=map-v1"
+    },
+    {
+      "step": "2 游客首页与地图",
+      "name": "匿名游客会话签发令牌",
+      "pass": true,
+      "evidence": "guestId=1002, token=issued"
+    },
+    {
+      "step": "2 游客首页与地图",
+      "name": "首页客流快照为 NORMAL/MOCK 基线",
+      "pass": true,
+      "evidence": "totalVisitors=400, avg=37.5, level=MODERATE, crowded=0"
+    },
+    {
+      "step": "2 游客首页与地图",
+      "name": "首页热门项目来自接口",
+      "pass": true,
+      "evidence": "hot=5"
+    },
+    {
+      "step": "2 游客首页与地图",
+      "name": "地图为示意画布 1200×900",
+      "pass": true,
+      "evidence": "width=1200, height=900, assumption=true"
+    },
+    {
+      "step": "2 游客首页与地图",
+      "name": "六区列表完整",
+      "pass": true,
+      "evidence": "areas=6"
+    },
+    {
+      "step": "2 游客首页与地图",
+      "name": "地图热力与客流接口一致",
+      "pass": true,
+      "evidence": "heat=6, R02=50/MODERATE"
+    },
+    {
+      "step": "2 游客首页与地图",
+      "name": "项目列表 12 条可加入计划",
+      "pass": true,
+      "evidence": "attractions=12"
+    },
+    {
+      "step": "3 路线推荐与成本分项",
+      "name": "1 条以上候选方案生成",
+      "pass": true,
+      "evidence": "routes=2, totalWait=40, totalWalk=19"
+    },
+    {
+      "step": "3 路线推荐与成本分项",
+      "name": "成本分项可按权重复核",
+      "pass": true,
+      "evidence": "alpha=0.4, beta=0.3, gamma=0.3, T=1, D=0.59, W=0.4, totalCost=0.7, recomputed=0.7"
+    },
+    {
+      "step": "3 路线推荐与成本分项",
+      "name": "推荐快照可保存",
+      "pass": true,
+      "evidence": "routeId=7002, existed=false"
+    },
+    {
+      "step": "3 路线推荐与成本分项",
+      "name": "同一凭据重复保存幂等",
+      "pass": true,
+      "evidence": "routeId=7002, existed=true"
+    },
+    {
+      "step": "4 管理员修改数据",
+      "name": "管理员登录获得令牌",
+      "pass": true,
+      "evidence": "role=ADMIN_MANAGE, token=issued"
+    },
+    {
+      "step": "4 管理员修改数据",
+      "name": "排队等待 12→30 分钟",
+      "pass": true,
+      "evidence": "queueId=23013, wait=30, source=MOCK"
+    },
+    {
+      "step": "4 管理员修改数据",
+      "name": "游客端读到新的等待时间",
+      "pass": true,
+      "evidence": "waitMinutes=30, quality=KNOWN"
+    },
+    {
+      "step": "4 管理员修改数据",
+      "name": "R06 客流 95 触发红色预警",
+      "pass": true,
+      "evidence": "recordId=13007, index=95, level=HIGHLY_CROWDED, warning=4002/RED"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "首页刷新后拥挤区域变为 1 个（合计不可用）",
+      "pass": true,
+      "evidence": "totalVisitors=null, available=false, avg=48.33, crowded=1"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "R06 热力显示极拥挤 95",
+      "pass": true,
+      "evidence": "R06=95/HIGHLY_CROWDED"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "预警列表可查询到本次 RED 预警",
+      "pass": true,
+      "evidence": "warnings=1, target=4002"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "人工确认并发布引导公告",
+      "pass": true,
+      "evidence": "warningId=4002"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "游客首页出现引导公告",
+      "pass": true,
+      "evidence": "notices=3"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "R06 降至 30 后预警自动恢复",
+      "pass": true,
+      "evidence": "index=30, level=SMOOTH, warningCreated=false"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "预警状态转为已恢复并记录恢复时间",
+      "pass": true,
+      "evidence": "open=false, resolvedTime=2026-12-08 20:18:42"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "恢复后自动引导公告不再展示",
+      "pass": true,
+      "evidence": "notices=2"
+    },
+    {
+      "step": "5 游客刷新与重新规划",
+      "name": "重新规划按新等待 58 分钟计算",
+      "pass": true,
+      "evidence": "totalWait=58, totalWalk=19"
+    },
+    {
+      "step": "6 切换演示场景",
+      "name": "场景切换为 WEEKEND_PEAK/MOCK",
+      "pass": true,
+      "evidence": "revision=1->2"
+    },
+    {
+      "step": "6 切换演示场景",
+      "name": "公开园区信息同步新场景",
+      "pass": true,
+      "evidence": "scenario=WEEKEND_PEAK/MOCK"
+    },
+    {
+      "step": "6 切换演示场景",
+      "name": "周末场景客流汇总按样本重算",
+      "pass": true,
+      "evidence": "scenario=WEEKEND_PEAK, totalVisitors=613, crowded=3"
+    },
+    {
+      "step": "7 历史快照与算法记录",
+      "name": "历史列表包含保存的快照",
+      "pass": true,
+      "evidence": "total=1, routeId=7002"
+    },
+    {
+      "step": "7 历史快照与算法记录",
+      "name": "旧快照等待仍为 40 分钟且 103 为 12",
+      "pass": true,
+      "evidence": "savedWait=40, 103=12, scenario=NORMAL/MOCK"
+    },
+    {
+      "step": "7 历史快照与算法记录",
+      "name": "算法比较记录可复核",
+      "pass": true,
+      "evidence": "step24=35/35, report=true"
+    },
+    {
+      "step": "8 失败恢复演练",
+      "name": "错误口令返回 401",
+      "pass": true,
+      "evidence": "HTTP 401"
+    },
+    {
+      "step": "8 失败恢复演练",
+      "name": "原令牌仍可继续操作",
+      "pass": true,
+      "evidence": "HTTP 200, code=200"
+    }
+  ]
+}

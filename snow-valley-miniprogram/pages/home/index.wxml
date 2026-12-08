@@ -1,0 +1,153 @@
+<view class="container safe-bottom">
+  <view class="hero">
+    <view class="hero__title">{{park.parkName || '雪谷智游'}}</view>
+    <view class="hero__desc">{{park.description || '园区信息加载中'}}</view>
+    <view class="hero__meta">
+      <text>{{envName}}</text>
+      <text wx:if="{{park}}"> · {{park.openStatus == 1 ? '开放中' : '已闭园'}}</text>
+      <text wx:if="{{park && park.currentScenarioId}}"> · 场景 {{park.currentScenarioId}}</text>
+      <text wx:if="{{park && park.currentDataSource}}"> · 来源 {{park.currentDataSource}}</text>
+    </view>
+    <view class="hero__weather">{{weatherPlaceholder}}</view>
+  </view>
+
+  <loading visible="{{loadingStatic && !park}}" text="正在加载园区概况" />
+  <error-state
+    wx:if="{{staticError}}"
+    message="{{staticError}}"
+    detail="园区概况与公告加载失败"
+    bind:retry="retryStatic"
+  />
+
+  <view wx:if="{{!loadingStatic && !staticError}}" class="card">
+    <view class="section-title">园区公告</view>
+    <empty-state
+      wx:if="{{notices.length === 0}}"
+      title="暂无已发布公告"
+      description="公告内容以接口返回为准"
+    />
+    <view wx:for="{{notices}}" wx:key="id" class="notice">
+      <view class="notice__head">
+        <text class="notice__title">{{item.title}}</text>
+        <text class="notice__time">{{item.publishTime || '时间未知'}}</text>
+      </view>
+      <view class="notice__content">{{item.content}}</view>
+    </view>
+  </view>
+
+  <view class="section-title block-title">快捷入口</view>
+  <view class="grid">
+    <view
+      wx:for="{{quickEntries}}"
+      wx:key="code"
+      class="link-card"
+      data-url="{{item.url}}"
+      data-tab="{{item.tab}}"
+      bindtap="onQuickEntry"
+    >
+      <view class="link-card__code">{{item.code}}</view>
+      <view class="link-card__title">{{item.title}}</view>
+      <view class="link-card__desc">{{item.desc}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">客流状态</view>
+    <view class="section-desc">
+      场景 {{crowd.scenarioId || '--'}} · 来源 {{crowd.dataSource || '--'}} · 数据时间 {{crowd.snapshotTime || '未知'}}
+    </view>
+    <loading visible="{{loadingDynamic && !crowd}}" text="正在加载客流状态" />
+    <error-state
+      wx:if="{{dynamicError}}"
+      message="{{dynamicError}}"
+      detail="客流、热门项目或六区状态加载失败"
+      bind:retry="retryDynamic"
+    />
+    <view wx:if="{{crowd && !dynamicError}}" class="crowd-summary">
+      <view class="crowd-summary__item">
+        <text class="crowd-summary__label">客流等级</text>
+        <crowd-level index="{{crowd.avgCrowdIndex}}" level="{{crowd.level}}" />
+      </view>
+      <view class="crowd-summary__item">
+        <text class="crowd-summary__label">平均指数</text>
+        <text class="crowd-summary__value">{{crowd.avgCrowdIndex == null ? '--' : crowd.avgCrowdIndex}}</text>
+      </view>
+      <view class="crowd-summary__item">
+        <text class="crowd-summary__label">拥挤区域</text>
+        <text class="crowd-summary__value">{{crowd.crowdedAreaCount == null ? '--' : crowd.crowdedAreaCount}} 个</text>
+      </view>
+      <view class="crowd-summary__item">
+        <text class="crowd-summary__label">区域人数合计</text>
+        <text class="crowd-summary__value">{{crowd.totalVisitorsAvailable ? (crowd.totalVisitors + ' 人') : '当前不可用'}}</text>
+      </view>
+    </view>
+    <view wx:if="{{crowd && crowd.missingAreas && crowd.missingAreas.length}}" class="muted missing">
+      缺失区域：{{crowd.missingAreas}}
+    </view>
+    <view wx:if="{{crowd && crowd.note}}" class="muted missing">{{crowd.note}}</view>
+  </view>
+
+  <view wx:if="{{areas.length}}" class="card">
+    <view class="section-title">六区概览</view>
+    <view class="section-desc">区域客流来自当前场景快照；未知值显示为 --。</view>
+    <view class="area-grid">
+      <view wx:for="{{areas}}" wx:key="areaId" class="area-item">
+        <view class="area-item__head">
+          <text class="area-item__name">{{item.areaName}}</text>
+          <text class="area-item__code">{{item.areaCode}}</text>
+        </view>
+        <crowd-level index="{{item.crowdIndex}}" level="{{item.crowdLevel}}" dataQuality="{{item.dataQuality}}" compact />
+        <view class="area-item__meta">人数 {{item.visitorText}}</view>
+        <view class="area-item__time">{{item.dataTimeText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-head">
+      <view class="section-title">热门项目</view>
+      <text class="section-link" bindtap="goAttractionList">全部项目 ›</text>
+    </view>
+    <loading visible="{{loadingDynamic && hotAttractions.length === 0}}" text="正在加载热门项目" />
+    <empty-state
+      wx:if="{{!loadingDynamic && hotAttractions.length === 0}}"
+      title="暂无热门项目"
+      description="热门排序由后端按当前数据返回"
+    />
+    <view wx:for="{{hotAttractions}}" wx:key="id" class="hot-item">
+      <attraction-card
+        attraction="{{item}}"
+        inPlan="{{item.inPlan}}"
+        showArrow="{{false}}"
+        showPlanAction="{{true}}"
+        bind:select="onAttractionSelect"
+        bind:plan="onPlan"
+      />
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">我的游玩计划（{{planCount}}）</view>
+    <view class="section-desc">计划仅保存在本地，加入时去重；关闭项目不可加入。</view>
+    <empty-state
+      wx:if="{{planItems.length === 0}}"
+      title="计划还是空的"
+      description="从项目列表或详情页加入项目"
+      actionText="浏览项目"
+      bind:action="goAttractionList"
+    />
+    <view wx:for="{{planItems}}" wx:key="id" class="plan-item">
+      <view class="plan-item__main">
+        <text class="plan-item__name">{{item.name}}</text>
+        <text class="plan-item__area">{{item.areaName || '区域未知'}}</text>
+      </view>
+      <text class="plan-item__remove" data-id="{{item.id}}" catchtap="onRemovePlan">移除</text>
+    </view>
+  </view>
+
+  <view class="card route-entry">
+    <view class="section-title">智能路线</view>
+    <view class="section-desc">路线由后端在所选项目与时长预算内计算，客户端不实现算法。</view>
+    <button class="btn btn--primary btn--block route-entry__btn" bindtap="goRoute">去选择路线</button>
+  </view>
+</view>
