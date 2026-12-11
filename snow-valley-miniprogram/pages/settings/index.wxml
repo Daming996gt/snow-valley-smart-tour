@@ -59,6 +59,10 @@
       <text class="row__value">{{session.mockLogin ? '模拟微信登录（演示）' : '匿名游客'}}</text>
     </view>
     <view class="row">
+      <text class="row__label">微信绑定</text>
+      <text class="row__value">{{session.mockLogin ? '已绑定（演示）' : '未绑定'}}</text>
+    </view>
+    <view class="row">
       <text class="row__label">游客 ID</text>
       <text class="row__value">{{session.id || '--'}}</text>
     </view>
@@ -70,20 +74,24 @@
 
   <!-- 模拟登录（演示） -->
   <view class="card" wx:if="{{sessionReady}}">
-    <view class="section-title">模拟登录（演示）</view>
-    <view class="section-desc">仅演示登录流程：不会真实调用微信授权，不获取 openid / 手机号；登录前后身份 ID 与收藏、历史路线不变。</view>
+    <view class="section-title">微信绑定 / 模拟登录（演示）</view>
+    <view class="section-desc">绑定与登录均为本地演示标记：不会真实调用微信授权，不获取 openid / 手机号；绑定前后身份 ID 与收藏、历史路线不变。</view>
     <block wx:if="{{session.mockLogin}}">
       <view class="row">
         <text class="row__label">当前状态</text>
-        <text class="row__value status-ok">已模拟登录</text>
+        <text class="row__value status-ok">已绑定微信（演示）</text>
+      </view>
+      <view class="row">
+        <text class="row__label">演示微信号</text>
+        <text class="row__value">wxid_snow_{{session.id}}</text>
       </view>
       <view class="actions">
-        <button class="btn btn--danger btn--block" bindtap="logoutMock">退出模拟登录</button>
+        <button class="btn btn--danger btn--block" bindtap="logoutMock">解绑并退出模拟登录</button>
       </view>
     </block>
     <block wx:else>
       <view class="actions">
-        <button class="btn btn--wechat btn--block" bindtap="openMockAuth">模拟微信登录</button>
+        <button class="btn btn--wechat btn--block" bindtap="openMockAuth">绑定微信并模拟登录</button>
       </view>
     </block>
   </view>
