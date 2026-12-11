@@ -5,10 +5,34 @@
   <view class="card identity-card">
     <view class="identity-head">
       <view class="identity-main">
-        <view class="section-title">演示匿名游客身份</view>
+        <view class="section-title">{{session.mockLogin ? '模拟微信登录（演示）' : '演示匿名游客身份'}}</view>
         <view class="section-desc">{{sessionText}}</view>
       </view>
       <text class="badge {{sessionReady ? 'badge--ok' : 'badge--idle'}}">{{sessionReady ? '已连接' : '未连接'}}</text>
+    </view>
+
+    <view wx:if="{{sessionReady}}" class="profile-edit">
+      <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
+        <view wx:elif="{{session.mockLogin}}" class="avatar avatar--wechat">
+          <text class="avatar--wechat__text">微</text>
+        </view>
+        <view wx:else class="avatar avatar--placeholder">
+          <text class="avatar--placeholder__text">头像</text>
+        </view>
+      </button>
+      <view class="profile-edit__main">
+        <input
+          class="nickname-input"
+          type="nickname"
+          placeholder="点击填写，可一键使用微信昵称"
+          value="{{nicknameInput}}"
+          bindinput="onNicknameInput"
+          bindblur="onNicknameBlur"
+          maxlength="64"
+        />
+        <view class="profile-edit__tip">头像与昵称仅保存在当前游客身份下，清除会话后不再保留</view>
+      </view>
     </view>
 
     <view wx:if="{{session}}" class="divider"></view>
@@ -17,20 +41,21 @@
       <text class="row__value">{{session.id || '--'}}</text>
     </view>
     <view wx:if="{{session}}" class="row">
-      <text class="row__label">昵称</text>
-      <text class="row__value">{{session.nickname || '游客'}}</text>
-    </view>
-    <view wx:if="{{session}}" class="row">
       <text class="row__label">创建时间</text>
       <text class="row__value">{{session.createdAt || '--'}}</text>
     </view>
     <view class="identity-note">
-      本演示不接入微信登录，后端为每台设备签发匿名游客令牌；令牌只保存在本机，
+      本演示不接入微信登录（不获取 openid），后端为每台设备签发匿名游客令牌；
+      头像与昵称由你在上方主动提供并保存到该身份下。令牌只保存在本机，
       收藏、历史路线与反馈均按该身份隔离。
     </view>
 
     <loading visible="{{loading}}" text="正在恢复游客身份" />
     <error-state wx:if="{{error}}" message="{{error}}" bind:retry="restoreSession" />
+
+    <view wx:if="{{sessionReady}}" class="actions">
+      <button class="btn btn--primary" bindtap="saveProfile" loading="{{saving}}" disabled="{{!profileDirty}}">保存资料</button>
+    </view>
 
     <view class="actions">
       <button class="btn btn--primary" bindtap="restoreSession" loading="{{loading}}">
@@ -60,6 +85,11 @@
       <view class="link-card__code">P05</view>
       <view class="link-card__title">智能路线</view>
       <view class="link-card__desc">生成并保存新的推荐路线快照</view>
+    </view>
+    <view class="link-card" data-url="/pages/settings/index" bindtap="onNavigate">
+      <view class="link-card__code">P13</view>
+      <view class="link-card__title">设置</view>
+      <view class="link-card__desc">编辑资料、清除会话、查看版本</view>
     </view>
   </view>
 

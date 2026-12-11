@@ -19,6 +19,7 @@ function createGuestSession(nickname) {
     const profile = {
       id: session.guestId,
       nickname: nickname || '游客',
+      avatarUrl: '',
       isAnonymous: true,
       createdAt: ''
     }
@@ -32,6 +33,11 @@ function fetchProfile() {
     url: '/users/me',
     auth: true
   }).then((profile) => {
+    // 后端不保存模拟登录标记，刷新资料时从本地缓存继承，避免重启后丢失演示登录态。
+    const cached = storage.getGuestProfile()
+    if (cached && cached.mockLogin) {
+      profile.mockLogin = true
+    }
     storage.setGuestProfile(profile)
     return profile
   })
@@ -65,6 +71,53 @@ function clearSession() {
   storage.clearSession()
 }
 
+/**
+ * 更新当前游客的昵称与头像。nickname / avatarUrl 为 undefined 时不下发该字段，
+ * 后端对空串/null 字段保持原值不覆盖。成功后用返回值刷新本地资料缓存。
+ */
+function updateProfile(payload) {
+  const data = {}
+  if (payload && payload.nickname !== undefined) {
+    data.nickname = payload.nickname
+  }
+  if (payload && payload.avatarUrl !== undefined) {
+    data.avatarUrl = payload.avatarUrl
+  }
+  return request({
+    url: '/users/me',
+    method: 'PUT',
+    data,
+    auth: true
+  }).then((profile) => {
+    storage.setGuestProfile(profile)
+    return profile
+  })
+}
+
+const MOCK_WX_NICKNAME = '雪谷微信用户'
+
+/**
+ * 模拟微信登录（纯演示）：不调用 wx.login，不获取 openid / 手机号。
+ * 仅把当前游客身份的昵称改为演示昵称，并在本地资料上打 mockLogin 标记；
+ * 身份 ID、令牌、收藏与历史路线均不变。
+ */
+function mockWxLogin() {
+  return updateProfile({ nickname: MOCK_WX_NICKNAME }).then((profile) => {
+    const next = Object.assign({}, profile, { mockLogin: true })
+    storage.setGuestProfile(next)
+    return next
+  })
+}
+
+/** 退出模拟登录：昵称恢复为「游客」并清除本地 mockLogin 标记。 */
+function logoutMockWxLogin() {
+  return updateProfile({ nickname: '游客' }).then((profile) => {
+    const next = Object.assign({}, profile, { mockLogin: false })
+    storage.setGuestProfile(next)
+    return next
+  })
+}
+
 function getFavorites(params) {
   return request({
     url: '/favorites',
@@ -94,6 +147,9 @@ module.exports = {
   createGuestSession,
   fetchProfile,
   ensureGuestSession,
+  updateProfile,
+  mockWxLogin,
+  logoutMockWxLogin,
   clearSession,
   getFavorites,
   addFavorite,

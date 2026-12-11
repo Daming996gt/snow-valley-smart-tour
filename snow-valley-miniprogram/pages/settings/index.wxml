@@ -1,0 +1,138 @@
+<view class="container safe-bottom settings-page">
+  <view class="page-title">设置</view>
+  <view class="page-desc">管理当前游客身份的资料与会话。本演示为匿名模式，不接入微信登录。</view>
+
+  <!-- 个人资料 -->
+  <view class="card">
+    <view class="section-title">个人资料</view>
+    <view class="section-desc">头像与昵称保存在当前游客身份下，清除会话后不再保留。</view>
+
+    <block wx:if="{{sessionReady}}">
+      <view class="profile-edit">
+        <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+          <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
+          <view wx:elif="{{session.mockLogin}}" class="avatar avatar--wechat">
+            <text class="avatar--wechat__text">微</text>
+          </view>
+          <view wx:else class="avatar avatar--placeholder">
+            <text class="avatar--placeholder__text">头像</text>
+          </view>
+        </button>
+        <view class="profile-edit__main">
+          <input
+            class="nickname-input"
+            type="nickname"
+            placeholder="点击填写，可一键使用微信昵称"
+            value="{{nicknameInput}}"
+            bindinput="onNicknameInput"
+            bindblur="onNicknameBlur"
+            maxlength="64"
+          />
+          <view class="profile-edit__tip">点头像更换；修改昵称后点下方保存生效</view>
+        </view>
+      </view>
+      <view class="actions">
+        <button class="btn btn--primary" bindtap="saveProfile" loading="{{saving}}" disabled="{{!profileDirty}}">保存资料</button>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="empty-tip">尚未恢复游客身份</view>
+      <view class="actions">
+        <button class="btn btn--primary" bindtap="ensureSession" loading="{{loading}}">恢复游客身份</button>
+      </view>
+    </block>
+
+    <loading visible="{{loading}}" text="正在恢复游客身份" />
+    <error-state wx:if="{{error}}" message="{{error}}" bind:retry="ensureSession" />
+  </view>
+
+  <!-- 账号信息 -->
+  <view class="card" wx:if="{{session}}">
+    <view class="section-title">账号信息</view>
+    <view class="row">
+      <text class="row__label">连接状态</text>
+      <text class="row__value status-ok">已连接</text>
+    </view>
+    <view class="row">
+      <text class="row__label">登录方式</text>
+      <text class="row__value">{{session.mockLogin ? '模拟微信登录（演示）' : '匿名游客'}}</text>
+    </view>
+    <view class="row">
+      <text class="row__label">游客 ID</text>
+      <text class="row__value">{{session.id || '--'}}</text>
+    </view>
+    <view class="row">
+      <text class="row__label">创建时间</text>
+      <text class="row__value">{{session.createdAt || '--'}}</text>
+    </view>
+  </view>
+
+  <!-- 模拟登录（演示） -->
+  <view class="card" wx:if="{{sessionReady}}">
+    <view class="section-title">模拟登录（演示）</view>
+    <view class="section-desc">仅演示登录流程：不会真实调用微信授权，不获取 openid / 手机号；登录前后身份 ID 与收藏、历史路线不变。</view>
+    <block wx:if="{{session.mockLogin}}">
+      <view class="row">
+        <text class="row__label">当前状态</text>
+        <text class="row__value status-ok">已模拟登录</text>
+      </view>
+      <view class="actions">
+        <button class="btn btn--danger btn--block" bindtap="logoutMock">退出模拟登录</button>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="actions">
+        <button class="btn btn--wechat btn--block" bindtap="openMockAuth">模拟微信登录</button>
+      </view>
+    </block>
+  </view>
+
+  <!-- 会话与身份 -->
+  <view class="card">
+    <view class="section-title">会话与身份</view>
+    <view class="section-desc">清除后本机将签发新的匿名游客身份，旧身份的收藏与历史不会带入。</view>
+    <view class="actions">
+      <button class="btn btn--danger btn--block" bindtap="clearSession">清除本地会话</button>
+    </view>
+  </view>
+
+  <!-- 关于 -->
+  <view class="card about-card">
+    <view class="section-title">关于</view>
+    <view class="row">
+      <text class="row__label">应用</text>
+      <text class="row__value">{{appName}}</text>
+    </view>
+    <view class="row">
+      <text class="row__label">版本</text>
+      <text class="row__value">{{version}}</text>
+    </view>
+    <view class="row">
+      <text class="row__label">环境</text>
+      <text class="row__value">{{envName}}</text>
+    </view>
+    <view class="about-note">
+      本演示不接入微信登录（不获取 openid / 手机号），后端为每台设备签发匿名游客令牌；令牌只保存在本机，收藏、历史路线与反馈均按该身份隔离。
+    </view>
+  </view>
+
+  <!-- 仿微信授权弹窗（纯演示，不触发真实授权） -->
+  <view wx:if="{{mockAuthVisible}}" class="mock-mask" bindtap="closeMockAuth">
+    <view class="mock-sheet" catchtap="noop">
+      <view class="mock-sheet__title">微信登录（模拟）</view>
+      <view class="mock-sheet__app">「雪谷智游」申请获得你的昵称与头像</view>
+      <view class="mock-sheet__profile">
+        <view class="mock-avatar">
+          <text class="mock-avatar__text">微</text>
+        </view>
+        <view class="mock-sheet__nickname">雪谷微信用户</view>
+      </view>
+      <view class="mock-sheet__note">演示功能：以上为模拟资料，不会真实读取你的微信信息。</view>
+      <view class="mock-sheet__actions">
+        <button class="mock-btn mock-btn--cancel" bindtap="closeMockAuth" disabled="{{mockWorking}}">拒绝</button>
+        <button class="mock-btn mock-btn--allow" bindtap="confirmMockLogin" loading="{{mockWorking}}">允许</button>
+      </view>
+    </view>
+  </view>
+</view>

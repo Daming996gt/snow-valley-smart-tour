@@ -7,6 +7,7 @@ App({
     appName: '雪谷智游',
     envName: env.envName,
     envKey: env.envKey,
+    version: '1.0.0',
     session: null,
     sessionState: 'IDLE'
   },
@@ -23,6 +24,11 @@ App({
 
   getSession() {
     return this.globalData.session
+  },
+
+  setSession(profile) {
+    this.globalData.session = profile
+    this.globalData.sessionState = profile ? 'READY' : 'IDLE'
   },
 
   ensureGuestSession(force) {

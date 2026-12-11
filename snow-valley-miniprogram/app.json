@@ -12,7 +12,8 @@
     "pages/user/index",
     "pages/favorite/list",
     "pages/route/history",
-    "pages/feedback/index"
+    "pages/feedback/index",
+    "pages/settings/index"
   ],
   "window": {
     "navigationBarTitleText": "雪谷智游",
