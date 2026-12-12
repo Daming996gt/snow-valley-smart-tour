@@ -15,7 +15,8 @@ const KEYS = {
   ROUTE_DRAFT: 'snow_valley_route_draft',
   ROUTE_RESULT: 'snow_valley_route_result',
   SCENARIO: 'snow_valley_scenario_id',
-  REQUEST_EPOCH: 'snow_valley_request_epoch'
+  REQUEST_EPOCH: 'snow_valley_request_epoch',
+  DEMO_PASSWORD: 'snow_valley_demo_password_hash'
 }
 
 function readStorage(key, fallback) {
@@ -201,6 +202,17 @@ function clearScenario() {
   }
 }
 
+function getDemoPasswordHash() {
+  return readStorage(KEYS.DEMO_PASSWORD, '')
+}
+
+function setDemoPasswordHash(hash) {
+  if (!hash) {
+    return removeStorage(KEYS.DEMO_PASSWORD)
+  }
+  return writeStorage(KEYS.DEMO_PASSWORD, hash)
+}
+
 function clearSession() {
   removeStorage(KEYS.TOKEN)
   removeStorage(KEYS.GUEST)
@@ -210,6 +222,7 @@ function clearSession() {
   removeStorage(KEYS.ROUTE_DRAFT)
   removeStorage(KEYS.ROUTE_RESULT)
   removeStorage(KEYS.MAP_FOCUS)
+  removeStorage(KEYS.DEMO_PASSWORD)
   bumpRequestEpoch()
 }
 
@@ -241,5 +254,7 @@ module.exports = {
   getScenarioId,
   setScenarioId,
   clearScenario,
+  getDemoPasswordHash,
+  setDemoPasswordHash,
   clearSession
 }

@@ -1,5 +1,15 @@
 const request = require('../../services/request')
 const userService = require('../../services/user')
+const storage = require('../../utils/storage')
+
+// 仅用于本地演示密码的散列，不作为真实账号的安全认证方案。
+function hashDemoPassword(value) {
+  let hash = 5381
+  for (let i = 0; i < value.length; i++) {
+    hash = ((hash << 5) + hash + value.charCodeAt(i)) >>> 0
+  }
+  return 'demo-' + hash.toString(16)
+}
 
 /**
  * 设置页：聚合当前游客身份的资料编辑、账号信息、清除会话与关于。
@@ -20,7 +30,11 @@ Page({
     version: '',
     envName: '',
     mockAuthVisible: false,
-    mockWorking: false
+    mockWorking: false,
+    passwordSet: false,
+    oldPassword: '',
+    newPassword: '',
+    confirmPassword: ''
   },
 
   onLoad() {
@@ -46,6 +60,7 @@ Page({
       avatarUrl: (session && session.avatarUrl) || '',
       nicknameInput: (session && session.nickname) || '',
       profileDirty: false,
+      passwordSet: !!storage.getDemoPasswordHash(),
       error: ''
     })
   },
@@ -119,6 +134,40 @@ Page({
       .then(() => {
         this.setData({ saving: false })
       })
+  },
+
+  onPasswordInput(event) {
+    const field = event.currentTarget.dataset.field
+    if (['oldPassword', 'newPassword', 'confirmPassword'].indexOf(field) < 0) {
+      return
+    }
+    this.setData({ [field]: event.detail.value })
+  },
+
+  savePassword() {
+    const savedHash = storage.getDemoPasswordHash()
+    const oldPassword = this.data.oldPassword
+    const newPassword = this.data.newPassword
+    if (savedHash && hashDemoPassword(oldPassword) !== savedHash) {
+      wx.showToast({ title: '原密码不正确', icon: 'none' })
+      return
+    }
+    if (newPassword.length < 6) {
+      wx.showToast({ title: '新密码至少 6 位', icon: 'none' })
+      return
+    }
+    if (newPassword !== this.data.confirmPassword) {
+      wx.showToast({ title: '两次新密码不一致', icon: 'none' })
+      return
+    }
+    storage.setDemoPasswordHash(hashDemoPassword(newPassword))
+    this.setData({
+      passwordSet: true,
+      oldPassword: '',
+      newPassword: '',
+      confirmPassword: ''
+    })
+    wx.showToast({ title: savedHash ? '密码修改成功' : '密码设置成功', icon: 'success' })
   },
 
   noop() {},
@@ -204,7 +253,11 @@ Page({
           sessionReady: false,
           avatarUrl: '',
           nicknameInput: '',
-          profileDirty: false
+          profileDirty: false,
+          passwordSet: false,
+          oldPassword: '',
+          newPassword: '',
+          confirmPassword: ''
         })
         wx.showToast({ title: '已清除，将使用新游客身份', icon: 'none' })
       }
